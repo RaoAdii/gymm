@@ -1,0 +1,34 @@
+{
+  "name": "gymie",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Gym management system - TypeScript port of Gymmm",
+  "scripts": {
+    "dev": "pnpm --filter=web dev & pnpm --filter=api start:dev",
+    "build": "pnpm -r run build",
+    "typecheck": "pnpm -r run typecheck",
+    "lint": "pnpm -r run lint",
+    "test": "pnpm -r run test",
+    "test:watch": "pnpm -r run test:watch",
+    "db:generate": "pnpm --filter=api db:generate",
+    "db:push": "pnpm --filter=api db:push",
+    "db:migrate": "pnpm --filter=api db:migrate",
+    "db:seed": "pnpm --filter=api db:seed",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "docker:logs": "docker-compose logs -f",
+    "format": "prettier --write \"**/*.{ts,tsx,json,md,yml,yaml}\"",
+    "prepare": "husky install"
+  },
+  "devDependencies": {
+    "@types/node": "^20.12.0",
+    "eslint": "^8.57.0",
+    "husky": "^9.0.11",
+    "prettier": "^3.2.5",
+    "typescript": "^5.4.5"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "packageManager": "pnpm@9.4.0"
+}

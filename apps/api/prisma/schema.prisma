@@ -1,0 +1,11 @@
+// This is the Prisma schema for Gymie API
+// Phase 2 will populate this with all models from the legacy inventory
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}

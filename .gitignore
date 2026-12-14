@@ -1,8 +1,45 @@
+# Dependencies
 node_modules/
-.env
-.env.*
-!.env.example
+.pnpm-store/
+
+# Build outputs
 dist/
+build/
 .next/
-coverage/
+.turbo/
+out/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Logs
 *.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Testing
+coverage/
+.nyc_output/
+
+# Docker
+docker-compose.override.yml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Prisma
+apps/api/prisma/migrations/.migration_lock.toml
+
+# Misc
+*.tsbuildinfo
+.eslintcache
+.prettierrc
