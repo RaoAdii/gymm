@@ -1,5 +1,5 @@
-// This is the Prisma schema for Gymie API
-// Phase 2 will populate this with all models from the legacy inventory
+// Prisma Schema for Gymie API
+// Generated from Laravel migrations end-state
 
 generator client {
   provider = "prisma-client-js"
@@ -9,3 +9,804 @@ datasource db {
   provider = "mysql"
   url      = env("DATABASE_URL")
 }
+
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+enum Status {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum SubscriptionStatus {
+  UPCOMING
+  ONGOING
+  EXPIRING
+  EXPIRED
+  RENEWED
+}
+
+enum InvoiceStatus {
+  ISSUED
+  PAID
+  PARTIAL
+  OVERDUE
+  REFUND
+  CANCELLED
+}
+
+enum EnquiryStatus {
+  LEAD
+  FOLLOW_UP_SCHEDULED
+  MEMBER
+  LOST
+}
+
+enum FollowUpStatus {
+  PENDING
+  DONE
+}
+
+enum ExpenseStatus {
+  PENDING
+  PAID
+  OVERDUE
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum CommunicationChannel {
+  EMAIL
+  SMS
+  WHATSAPP
+}
+
+enum CommunicationDeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+  BOUNCED
+  OPENED
+  CLICKED
+}
+
+enum StaffLeaveType {
+  ANNUAL
+  SICK
+  CASUAL
+  MATERNITY
+  PATERNITY
+  UNPAID
+  OTHER
+}
+
+enum FollowUpMethod {
+  CALL
+  EMAIL
+  IN_PERSON
+  WHATSAPP
+  OTHER
+}
+
+enum InvoiceTransactionType {
+  PAYMENT
+  REFUND
+}
+
+enum ActivityEvent {
+  CREATED
+  UPDATED
+  DELETED
+  RESTORED
+  FORCE_DELETED
+}
+
+// ============================================================================
+// CORE AUTH MODELS (Spatie-equivalent)
+// ============================================================================
+
+model User {
+  id                BigInt       @id @default(autoincrement())
+  photo             String?      @db.VarChar(255)
+  name              String?      @db.VarChar(255)
+  email             String       @unique @db.VarChar(255)
+  status            Status       @default(ACTIVE)
+  emailVerifiedAt   DateTime?    @db.Timestamp(0)
+  password          String?      @db.VarChar(255)
+  contact           String?      @db.VarChar(255)
+  emergencyContact  String?      @db.VarChar(20)
+  dob               DateTime?    @db.Date
+  gender            Gender       @default(MALE)
+  address           String?      @db.Text
+  country           String?      @db.VarChar(255)
+  city              String?      @db.VarChar(255)
+  state             String?      @db.VarChar(255)
+  pincode           Int?
+  joiningDate       DateTime?    @db.Date
+  rememberToken     String?      @db.VarChar(100)
+  createdAt         DateTime     @default(now()) @db.Timestamp(0)
+  updatedAt         DateTime     @updatedAt @db.Timestamp(0)
+  deletedAt         DateTime?    @db.Timestamp(0)
+
+  // Relations
+  roles             ModelHasRole[]
+  permissions       ModelHasPermission[]
+  staffAttendances  StaffAttendance[]    @relation("StaffAttendanceStaff")
+  checkedInStaffAttendances StaffAttendance[] @relation("StaffAttendanceChecker")
+  staffLeaves       StaffLeave[]         @relation("StaffLeaveStaff")
+  reviewedLeaves    StaffLeave[]         @relation("StaffLeaveReviewer")
+  cancelledLeaves   StaffLeave[]         @relation("StaffLeaveCanceller")
+  activities        StaffActivity[]
+  communications    CommunicationDelivery[] @relation("CommunicationActor")
+  imports           Import[]
+  exports           Export[]
+  invoicesCreated   InvoiceTransaction[] @relation("InvoiceTransactionCreator")
+  enquiries         Enquiry[]            @relation("EnquiryUser")
+  followUps         FollowUp[]           @relation("FollowUpUser")
+  checkedInAttendances Attendance[]       @relation("AttendanceChecker")
+
+  @@index([deletedAt])
+  @@map("users")
+}
+
+model Role {
+  id          BigInt   @id @default(autoincrement())
+  name        String   @db.VarChar(255)
+  guardName   String   @db.VarChar(255) @default("web")
+  createdAt   DateTime @default(now()) @db.Timestamp(0)
+  updatedAt   DateTime @updatedAt @db.Timestamp(0)
+
+  users       ModelHasRole[]
+  permissions RoleHasPermission[]
+
+  @@unique([name, guardName])
+  @@map("roles")
+}
+
+model Permission {
+  id        BigInt   @id @default(autoincrement())
+  name      String   @db.VarChar(255)
+  guardName String   @db.VarChar(255) @default("web")
+  createdAt DateTime @default(now()) @db.Timestamp(0)
+  updatedAt DateTime @updatedAt @db.Timestamp(0)
+
+  users  ModelHasPermission[]
+  roles  RoleHasPermission[]
+
+  @@unique([name, guardName])
+  @@map("permissions")
+}
+
+model ModelHasRole {
+  roleId        BigInt
+  modelType     String       @db.VarChar(255)
+  modelId       BigInt
+  teamId        BigInt?      // For teams feature (optional)
+
+  role          Role         @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  user          User?        @relation(fields: [modelId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, modelType, modelId])
+  @@index([modelId, modelType])
+  @@index([teamId])
+  @@map("model_has_roles")
+}
+
+model ModelHasPermission {
+  permissionId  BigInt
+  modelType     String       @db.VarChar(255)
+  modelId       BigInt
+  teamId        BigInt?      // For teams feature (optional)
+
+  permission    Permission   @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  user          User?        @relation(fields: [modelId], references: [id], onDelete: Cascade)
+
+  @@id([permissionId, modelType, modelId])
+  @@index([modelId, modelType])
+  @@index([teamId])
+  @@map("model_has_permissions")
+}
+
+model RoleHasPermission {
+  permissionId  BigInt
+  roleId        BigInt
+
+  permission    Permission   @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  role          Role         @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([permissionId, roleId])
+  @@map("role_has_permissions")
+}
+
+// ============================================================================
+// BUSINESS MODELS
+// ============================================================================
+
+model Service {
+  id          BigInt   @id @default(autoincrement())
+  name        String?  @db.VarChar(255)
+  description String?  @db.Text
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now()) @db.Timestamp(0)
+  updatedAt   DateTime @updatedAt @db.Timestamp(0)
+  deletedAt   DateTime? @db.Timestamp(0)
+
+  plans       Plan[]
+
+  @@index([deletedAt])
+  @@map("services")
+}
+
+model Plan {
+  id           BigInt   @id @default(autoincrement())
+  serviceId    BigInt
+  name         String?  @unique @db.VarChar(255)
+  code         String?  @unique @db.VarChar(255)
+  description  String?  @db.Text
+  days         Int?
+  amount       Decimal? @db.Decimal(12, 2)
+  status       Status   @default(ACTIVE)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now()) @db.Timestamp(0)
+  updatedAt    DateTime @updatedAt @db.Timestamp(0)
+  deletedAt    DateTime? @db.Timestamp(0)
+
+  service      Service       @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  subscriptions Subscription[]
+
+  @@index([serviceId])
+  @@index([deletedAt])
+  @@map("plans")
+}
+
+model Member {
+  id                      BigInt   @id @default(autoincrement())
+  photo                   String?  @db.VarChar(255)
+  code                    String?  @unique @db.VarChar(255)
+  firstName               String?  @db.VarChar(255)
+  lastName                String?  @db.VarChar(255)
+  email                   String?  @unique @db.VarChar(255)
+  emailCommunicationEnabled Boolean @default(true)
+  phone                   String?  @db.VarChar(255)
+  emergencyContact        String?  @db.VarChar(255)
+  healthIssue             String?  @db.Text
+  gender                  Gender   @default(OTHER)
+  dob                     DateTime? @db.Date
+  address                 String?  @db.Text
+  country                 String?  @db.VarChar(255)
+  city                    String?  @db.VarChar(255)
+  state                   String?  @db.VarChar(255)
+  pincode                 String?  @db.Text
+  source                  String?  @default("promotions") @db.VarChar(255)
+  goal                    String?  @default("fitness") @db.VarChar(255)
+  status                  Status   @default(ACTIVE)
+  enquiryId               BigInt?  @unique
+  joinedAt                DateTime? @db.Timestamp(0)
+  createdAt               DateTime @default(now()) @db.Timestamp(0)
+  updatedAt               DateTime @updatedAt @db.Timestamp(0)
+  deletedAt               DateTime? @db.Timestamp(0)
+
+  enquiry                 Enquiry?        @relation(fields: [enquiryId], references: [id], onDelete: SetNull)
+  subscriptions           Subscription[]
+  attendances             Attendance[]
+  invoices                Invoice[]
+
+  @@index([email])
+  @@index([phone])
+  @@index([enquiryId])
+  @@index([deletedAt])
+  @@map("members")
+}
+
+model Subscription {
+  id                       BigInt   @id @default(autoincrement())
+  renewedFromSubscriptionId BigInt?  @unique
+  memberId                 BigInt
+  planId                   BigInt
+  startDate                DateTime @db.Date
+  endDate                  DateTime @db.Date
+  status                   SubscriptionStatus @default(ONGOING)
+  autoRenew                Boolean  @default(false)
+  subscriptionFee          Decimal  @db.Decimal(12, 2) @default(0)
+  createdAt                DateTime @default(now()) @db.Timestamp(0)
+  updatedAt                DateTime @updatedAt @db.Timestamp(0)
+  deletedAt                DateTime? @db.Timestamp(0)
+
+  member                   Member       @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  plan                     Plan         @relation(fields: [planId], references: [id], onDelete: Cascade)
+  renewedFrom              Subscription? @relation("SubscriptionRenewal", fields: [renewedFromSubscriptionId], references: [id], onDelete: SetNull)
+  renewals                 Subscription[] @relation("SubscriptionRenewal")
+  invoices                 Invoice[]
+  attendances              Attendance[]
+
+  @@index([memberId])
+  @@index([planId])
+  @@index([startDate])
+  @@index([endDate])
+  @@index([status, endDate])
+  @@index([deletedAt])
+  @@map("subscriptions")
+}
+
+model Invoice {
+  id                BigInt   @id @default(autoincrement())
+  number            String   @unique @db.VarChar(255)
+  subscriptionId    BigInt   @unique
+  memberId          BigInt
+  date              DateTime @db.Date
+  dueDate           DateTime? @db.Date
+  paymentMethod     String?  @db.VarChar(255)
+  discount          Decimal? @db.Decimal(5, 2)
+  tax               Decimal? @db.Decimal(12, 2)
+  discountAmount    Decimal? @db.Decimal(12, 2)
+  discountNote      String?  @db.VarChar(255)
+  paidAmount        Decimal  @default(0) @db.Decimal(12, 2)
+  totalAmount       Decimal  @default(0) @db.Decimal(12, 2)
+  dueAmount         Decimal  @default(0) @db.Decimal(12, 2)
+  subscriptionFee   Decimal  @default(0) @db.Decimal(12, 2)
+  status            InvoiceStatus @default(ISSUED)
+  issuedAt          DateTime? @db.Timestamp(0)
+  paidAt            DateTime? @db.Timestamp(0)
+  createdAt         DateTime @default(now()) @db.Timestamp(0)
+  updatedAt         DateTime @updatedAt @db.Timestamp(0)
+  deletedAt         DateTime? @db.Timestamp(0)
+
+  subscription      Subscription   @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  member            Member         @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  transactions      InvoiceTransaction[]
+
+  @@index([subscriptionId])
+  @@index([memberId])
+  @@index([date])
+  @@index([status, date])
+  @@index([status, dueDate])
+  @@index([deletedAt])
+  @@map("invoices")
+}
+
+model InvoiceTransaction {
+  id              BigInt   @id @default(autoincrement())
+  invoiceId       BigInt
+  type            InvoiceTransactionType
+  amount          Decimal  @default(0) @db.Decimal(12, 2)
+  occurredAt      DateTime @db.Timestamp(0)
+  paymentMethod   String?  @db.VarChar(255)
+  note            String?  @db.Text
+  referenceId     String?  @db.VarChar(255)
+  createdById     BigInt?
+  submissionKey   String?  @db.VarChar(64)
+  createdAt       DateTime @default(now()) @db.Timestamp(0)
+  updatedAt       DateTime @updatedAt @db.Timestamp(0)
+  deletedAt       DateTime? @db.Timestamp(0)
+
+  invoice         Invoice    @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  creator         User?      @relation("InvoiceTransactionCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@unique([invoiceId, submissionKey])
+  @@index([occurredAt, type])
+  @@index([invoiceId, occurredAt])
+  @@index([deletedAt])
+  @@map("invoice_transactions")
+}
+
+model Enquiry {
+  id              BigInt   @id @default(autoincrement())
+  userId          BigInt
+  firstName       String?  @db.VarChar(255)
+  lastName        String?  @db.VarChar(255)
+  email           String?  @unique @db.VarChar(255)
+  phone           String?  @db.VarChar(255)
+  date            DateTime? @default(now()) @db.Date
+  gender          Gender   @default(MALE)
+  dob             DateTime? @db.Date
+  address         String?  @db.Text
+  country         String?  @db.VarChar(255)
+  city            String?  @db.VarChar(255)
+  state           String?  @db.VarChar(255)
+  pincode         String?  @db.Text
+  status          EnquiryStatus @default(LEAD)
+  interestedIn    Json?
+  source          String?  @db.VarChar(255)
+  goal            String?  @db.VarChar(255)
+  startBy         DateTime? @db.Date
+  lostReason      String?  @db.Text
+  convertedAt     DateTime? @db.Timestamp(0)
+  createdAt       DateTime @default(now()) @db.Timestamp(0)
+  updatedAt       DateTime @updatedAt @db.Timestamp(0)
+  deletedAt       DateTime? @db.Timestamp(0)
+
+  user            User       @relation("EnquiryUser", fields: [userId], references: [id], onDelete: Cascade)
+  followUps       FollowUp[]
+  member          Member?
+
+  @@index([userId])
+  @@index([email])
+  @@index([phone])
+  @@index([status, createdAt])
+  @@index([deletedAt])
+  @@map("enquiries")
+}
+
+model FollowUp {
+  id            BigInt   @id @default(autoincrement())
+  enquiryId     BigInt
+  userId        BigInt?
+  scheduleDate  DateTime? @db.Date
+  method        FollowUpMethod @default(CALL)
+  outcome       String?  @db.VarChar(255)
+  status        FollowUpStatus @default(PENDING)
+  completedAt   DateTime? @db.Timestamp(0)
+  createdAt     DateTime @default(now()) @db.Timestamp(0)
+  updatedAt     DateTime @updatedAt @db.Timestamp(0)
+  deletedAt     DateTime? @db.Timestamp(0)
+
+  enquiry       Enquiry   @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  user          User?     @relation("FollowUpUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([enquiryId])
+  @@index([userId])
+  @@index([enquiryId, status, scheduleDate])
+  @@index([deletedAt])
+  @@map("follow_ups")
+}
+
+model Expense {
+  id              BigInt   @id @default(autoincrement())
+  name            String   @db.VarChar(255)
+  amount          Decimal  @db.Decimal(12, 2)
+  date            DateTime @db.Date
+  dueDate         DateTime? @db.Date
+  paidAt          DateTime? @db.Timestamp(0)
+  category        String   @db.VarChar(100)
+  status          ExpenseStatus @default(PENDING)
+  vendor          String?  @db.VarChar(255)
+  notes           String?  @db.Text
+  paymentMethod   String?  @db.VarChar(50)
+  paymentReference String? @db.VarChar(255)
+  receiptPath     String?  @db.VarChar(255)
+  createdAt       DateTime @default(now()) @db.Timestamp(0)
+  updatedAt       DateTime @updatedAt @db.Timestamp(0)
+  deletedAt       DateTime? @db.Timestamp(0)
+
+  @@index([name])
+  @@index([date])
+  @@index([category])
+  @@index([status])
+  @@index([status, paidAt])
+  @@index([status, dueDate])
+  @@index([deletedAt])
+  @@map("expenses")
+}
+
+model Attendance {
+  id              BigInt   @id @default(autoincrement())
+  memberId        BigInt
+  subscriptionId  BigInt?
+  checkedInById   BigInt?
+  visitedOn       DateTime @db.Date
+  checkedInAt     DateTime @db.Timestamp(0)
+  createdAt       DateTime @default(now()) @db.Timestamp(0)
+  updatedAt       DateTime @updatedAt @db.Timestamp(0)
+  deletedAt       DateTime? @db.Timestamp(0)
+
+  member          Member      @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  subscription    Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  checkedInBy     User?       @relation("AttendanceChecker", fields: [checkedInById], references: [id], onDelete: SetNull)
+
+  @@unique([memberId, visitedOn])
+  @@index([memberId, checkedInAt])
+  @@index([visitedOn, checkedInAt])
+  @@index([deletedAt])
+  @@map("attendances")
+}
+
+model StaffAttendance {
+  id              BigInt   @id @default(autoincrement())
+  staffId         BigInt
+  checkedInById   BigInt?
+  visitedOn       DateTime @db.Date
+  checkedInAt     DateTime @db.Timestamp(0)
+  createdAt       DateTime @default(now()) @db.Timestamp(0)
+  updatedAt       DateTime @updatedAt @db.Timestamp(0)
+  deletedAt       DateTime? @db.Timestamp(0)
+
+  staff           User   @relation("StaffAttendanceStaff", fields: [staffId], references: [id], onDelete: Cascade)
+  checkedInBy     User?  @relation("StaffAttendanceChecker", fields: [checkedInById], references: [id], onDelete: SetNull)
+
+  @@unique([staffId, visitedOn])
+  @@index([staffId, checkedInAt])
+  @@index([visitedOn, checkedInAt])
+  @@index([deletedAt])
+  @@map("staff_attendances")
+}
+
+model StaffLeave {
+  id                BigInt   @id @default(autoincrement())
+  staffId           BigInt
+  type              StaffLeaveType
+  startDate         DateTime @db.Date
+  endDate           DateTime @db.Date
+  reason            String   @db.Text
+  status            String   @default("pending") @db.VarChar(30)
+  reviewedById      BigInt?
+  reviewedAt        DateTime? @db.Timestamp(0)
+  reviewNote        String?  @db.Text
+  cancelledById     BigInt?
+  cancelledAt       DateTime? @db.Timestamp(0)
+  cancellationReason String? @db.Text
+  createdAt         DateTime @default(now()) @db.Timestamp(0)
+  updatedAt         DateTime @updatedAt @db.Timestamp(0)
+  deletedAt         DateTime? @db.Timestamp(0)
+
+  staff             User   @relation("StaffLeaveStaff", fields: [staffId], references: [id], onDelete: Cascade)
+  reviewedBy        User?  @relation("StaffLeaveReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  cancelledBy       User?  @relation("StaffLeaveCanceller", fields: [cancelledById], references: [id], onDelete: SetNull)
+
+  @@index([staffId, startDate, endDate])
+  @@index([status, startDate])
+  @@index([deletedAt])
+  @@map("staff_leaves")
+}
+
+model StaffActivity {
+  id                BigInt   @id @default(autoincrement())
+  userId            BigInt
+  subjectType       String   @db.VarChar(255)
+  subjectId         BigInt
+  activityType      String   @db.VarChar(255)
+  description       String?  @db.Text
+  metadata          Json?
+  createdAt         DateTime @default(now()) @db.Timestamp(0)
+  updatedAt         DateTime @updatedAt @db.Timestamp(0)
+  deletedAt         DateTime? @db.Timestamp(0)
+
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([subjectType, subjectId])
+  @@index([activityType])
+  @@index([deletedAt])
+  @@map("staff_activities")
+}
+
+// ============================================================================
+// COMMUNICATION MODELS
+// ============================================================================
+
+model CommunicationTemplate {
+  id          BigInt   @id @default(autoincrement())
+  key         String   @unique @db.VarChar(255)
+  event       String   @db.VarChar(255)
+  name        String   @db.VarChar(255)
+  channel     CommunicationChannel @default(EMAIL)
+  subject     String   @db.VarChar(150)
+  body        String   @db.Text
+  createdAt   DateTime @default(now()) @db.Timestamp(0)
+  updatedAt   DateTime @updatedAt @db.Timestamp(0)
+  deletedAt   DateTime? @db.Timestamp(0)
+
+  deliveries  CommunicationDelivery[]
+  automations CommunicationAutomation[]
+
+  @@index([deletedAt])
+  @@map("communication_templates")
+}
+
+model CommunicationDelivery {
+  id                      BigInt   @id @default(autoincrement())
+  communicationTemplateId BigInt
+  actorId                 BigInt?
+  relatedType             String?  @db.VarChar(255)
+  relatedId               BigInt?
+  channel                 CommunicationChannel @default(EMAIL)
+  recipient               String   @db.VarChar(255)
+  subject                 String?  @db.VarChar(150)
+  status                  CommunicationDeliveryStatus
+  isTest                  Boolean  @default(false)
+  queuedAt                DateTime? @db.Timestamp(0)
+  sentAt                  DateTime? @db.Timestamp(0)
+  failedAt                DateTime? @db.Timestamp(0)
+  failureReason           String?  @db.Text
+  retryPayload            String?  @db.Text
+  createdAt               DateTime @default(now()) @db.Timestamp(0)
+  updatedAt               DateTime @updatedAt @db.Timestamp(0)
+  deletedAt               DateTime? @db.Timestamp(0)
+
+  template                CommunicationTemplate @relation(fields: [communicationTemplateId], references: [id], onDelete: Restrict)
+  actor                   User?     @relation("CommunicationActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([status, queuedAt])
+  @@index([communicationTemplateId, queuedAt])
+  @@index([recipient, queuedAt])
+  @@index([deletedAt])
+  @@map("communication_deliveries")
+}
+
+model CommunicationAutomation {
+  id                      BigInt   @id @default(autoincrement())
+  event                   String   @unique @db.VarChar(255)
+  communicationTemplateId BigInt
+  isEnabled               Boolean  @default(false)
+  createdAt               DateTime @default(now()) @db.Timestamp(0)
+  updatedAt               DateTime @updatedAt @db.Timestamp(0)
+  deletedAt               DateTime? @db.Timestamp(0)
+
+  template                CommunicationTemplate @relation(fields: [communicationTemplateId], references: [id], onDelete: Restrict)
+
+  @@index([deletedAt])
+  @@map("communication_automations")
+}
+
+// ============================================================================
+// SYSTEM MODELS
+// ============================================================================
+
+model ActivityLog {
+  id                  BigInt   @id @default(autoincrement())
+  logName             String?  @db.VarChar(255)
+  description         String   @db.Text
+  subjectType         String?  @db.VarChar(255)
+  subjectId           BigInt?
+  event               String?  @db.VarChar(255)
+  causerType          String?  @db.VarChar(255)
+  causerId            BigInt?
+  attributeChanges    Json?
+  properties          Json?
+  createdAt           DateTime @default(now()) @db.Timestamp(0)
+  updatedAt           DateTime @updatedAt @db.Timestamp(0)
+
+  @@index([logName])
+  @@index([subjectType, subjectId])
+  @@index([causerType, causerId])
+  @@map("activity_log")
+}
+
+model PersonalAccessToken {
+  id            BigInt   @id @default(autoincrement())
+  tokenableType String   @db.VarChar(255)
+  tokenableId   BigInt
+  name          String   @db.Text
+  token         String   @unique @db.VarChar(64)
+  abilities     Json?
+  lastUsedAt    DateTime? @db.Timestamp(0)
+  expiresAt     DateTime? @db.Timestamp(0)
+  createdAt     DateTime @default(now()) @db.Timestamp(0)
+  updatedAt     DateTime @updatedAt @db.Timestamp(0)
+
+  @@index([tokenableType, tokenableId])
+  @@index([expiresAt])
+  @@map("personal_access_tokens")
+}
+
+model Notification {
+  id              String   @id @db.VarChar(36) // UUID
+  type            String   @db.VarChar(255)
+  notifiableType  String   @db.VarChar(255)
+  notifiableId    BigInt
+  data            Json
+  readAt          DateTime? @db.Timestamp(0)
+  createdAt       DateTime @default(now()) @db.Timestamp(0)
+  updatedAt       DateTime @updatedAt @db.Timestamp(0)
+
+  @@index([notifiableType, notifiableId])
+  @@map("notifications")
+}
+
+model Cache {
+  key         String  @id @db.VarChar(255)
+  value       String  @db.Text
+  expiration  Int
+  @@map("cache")
+}
+
+model CacheLock {
+  key        String  @id @db.VarChar(255)
+  owner      String  @db.VarChar(255)
+  expiration Int
+  @@map("cache_locks")
+}
+
+model Job {
+  id            BigInt   @id @default(autoincrement())
+  queue         String   @db.VarChar(255)
+  payload       String   @db.Text
+  attempts      Int
+  reservedAt    Int?
+  availableAt   Int
+  createdAt     Int
+
+  @@index([queue])
+  @@map("jobs")
+}
+
+model JobBatch {
+  id            String   @id @db.VarChar(255)
+  name          String   @db.VarChar(255)
+  totalJobs     Int
+  pendingJobs   Int
+  failedJobs    Int
+  failedJobIds  String   @db.Text
+  options       String?  @db.Text
+  cancelledAt   Int?
+  createdAt     Int
+  finishedAt    Int?
+  @@map("job_batches")
+}
+
+model FailedJob {
+  id          BigInt   @id @default(autoincrement())
+  uuid        String   @unique @db.VarChar(36)
+  connection  String   @db.Text
+  queue       String   @db.Text
+  payload     String   @db.Text
+  exception   String   @db.Text
+  failedAt    DateTime @default(now()) @db.Timestamp(0)
+  @@map("failed_jobs")
+}
+
+// ============================================================================
+// IMPORT/EXPORT MODELS
+// ============================================================================
+
+model Import {
+  id              BigInt   @id @default(autoincrement())
+  completedAt     DateTime? @db.Timestamp(0)
+  fileName        String   @db.VarChar(255)
+  filePath        String   @db.Text
+  importer        String   @db.VarChar(255)
+  processedRows   Int      @default(0)
+  totalRows       Int
+  successfulRows  Int      @default(0)
+  userId          BigInt
+  createdAt       DateTime @default(now()) @db.Timestamp(0)
+  updatedAt       DateTime @updatedAt @db.Timestamp(0)
+
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  failedRows      FailedImportRow[]
+
+  @@map("imports")
+}
+
+model Export {
+  id              BigInt   @id @default(autoincrement())
+  completedAt     DateTime? @db.Timestamp(0)
+  fileDisk        String   @db.VarChar(255)
+  fileName        String?  @db.VarChar(255)
+  exporter        String   @db.VarChar(255)
+  processedRows   Int      @default(0)
+  totalRows       Int
+  successfulRows  Int      @default(0)
+  userId          BigInt
+  createdAt       DateTime @default(now()) @db.Timestamp(0)
+  updatedAt       DateTime @updatedAt @db.Timestamp(0)
+
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("exports")
+}
+
+model FailedImportRow {
+  id          BigInt   @id @default(autoincrement())
+  data        Json
+  importId    BigInt
+  validationError String? @db.Text
+  createdAt   DateTime @default(now()) @db.Timestamp(0)
+  updatedAt   DateTime @updatedAt @db.Timestamp(0)
+
+  import      Import   @relation(fields: [importId], references: [id], onDelete: Cascade)
+
+  @@map("failed_import_rows")
+}
+
+// ============================================================================
+// SETTINGS & SEQUENCES (JSON-backed, not in DB)
+// ============================================================================
+// These are managed via JsonSettingsRepository / JsonSequenceRepository
+// Files: storage/app/settings.json, storage/app/sequences.json

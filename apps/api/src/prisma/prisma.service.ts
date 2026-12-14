@@ -22,12 +22,13 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
       throw new Error('cleanDatabase not allowed in production');
     }
     const models = Reflect.ownKeys(this).filter(
-      key => typeof key === 'string' && !key.startsWith('_') && !key.startsWith('$')
-    ) as string[];
+      (key): key is string => typeof key === 'string' && !key.startsWith('_') && !key.startsWith('$')
+    );
 
     for (const model of models) {
-      if (typeof this[model]?.deleteMany === 'function') {
-        await this[model].deleteMany();
+      const modelDelegate = (this as any)[model];
+      if (modelDelegate?.deleteMany && typeof modelDelegate.deleteMany === 'function') {
+        await modelDelegate.deleteMany();
       }
     }
   }
