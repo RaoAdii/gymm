@@ -8,7 +8,7 @@ export async function seedExpenses(prisma: PrismaClient) {
     // Paid expenses
     {
       name: 'Gym Equipment - Treadmills',
-      amount: 15000.00,
+      amount: 15000.0,
       date: new Date('2024-01-15'),
       dueDate: new Date('2024-01-15'),
       paidAt: new Date('2024-01-15'),
@@ -21,7 +21,7 @@ export async function seedExpenses(prisma: PrismaClient) {
     },
     {
       name: 'Monthly Rent - January',
-      amount: 8000.00,
+      amount: 8000.0,
       date: new Date('2024-01-01'),
       dueDate: new Date('2024-01-05'),
       paidAt: new Date('2024-01-03'),
@@ -34,7 +34,7 @@ export async function seedExpenses(prisma: PrismaClient) {
     },
     {
       name: 'Electricity Bill - January',
-      amount: 2500.00,
+      amount: 2500.0,
       date: new Date('2024-01-10'),
       dueDate: new Date('2024-01-20'),
       paidAt: new Date('2024-01-18'),
@@ -47,7 +47,7 @@ export async function seedExpenses(prisma: PrismaClient) {
     },
     {
       name: 'Water Bill - January',
-      amount: 800.00,
+      amount: 800.0,
       date: new Date('2024-01-12'),
       dueDate: new Date('2024-01-22'),
       paidAt: new Date('2024-01-20'),
@@ -60,7 +60,7 @@ export async function seedExpenses(prisma: PrismaClient) {
     },
     {
       name: 'Staff Salaries - January',
-      amount: 25000.00,
+      amount: 25000.0,
       date: new Date('2024-01-31'),
       dueDate: new Date('2024-01-31'),
       paidAt: new Date('2024-01-31'),
@@ -73,7 +73,7 @@ export async function seedExpenses(prisma: PrismaClient) {
     },
     {
       name: 'Marketing - Social Media Ads',
-      amount: 3000.00,
+      amount: 3000.0,
       date: new Date('2024-02-01'),
       dueDate: new Date('2024-02-10'),
       paidAt: new Date('2024-02-05'),
@@ -86,7 +86,7 @@ export async function seedExpenses(prisma: PrismaClient) {
     },
     {
       name: 'Equipment Maintenance',
-      amount: 1200.00,
+      amount: 1200.0,
       date: new Date('2024-02-15'),
       dueDate: new Date('2024-02-20'),
       paidAt: new Date('2024-02-18'),
@@ -99,7 +99,7 @@ export async function seedExpenses(prisma: PrismaClient) {
     },
     {
       name: 'Monthly Rent - February',
-      amount: 8000.00,
+      amount: 8000.0,
       date: new Date('2024-02-01'),
       dueDate: new Date('2024-02-05'),
       paidAt: new Date('2024-02-03'),
@@ -114,7 +114,7 @@ export async function seedExpenses(prisma: PrismaClient) {
     // Pending expenses (not yet paid)
     {
       name: 'Electricity Bill - February',
-      amount: 2600.00,
+      amount: 2600.0,
       date: new Date('2024-02-10'),
       dueDate: new Date('2024-02-20'),
       category: 'Utilities',
@@ -125,7 +125,7 @@ export async function seedExpenses(prisma: PrismaClient) {
     },
     {
       name: 'Water Bill - February',
-      amount: 850.00,
+      amount: 850.0,
       date: new Date('2024-02-12'),
       dueDate: new Date('2024-02-22'),
       category: 'Utilities',
@@ -136,7 +136,7 @@ export async function seedExpenses(prisma: PrismaClient) {
     },
     {
       name: 'Staff Salaries - February',
-      amount: 25000.00,
+      amount: 25000.0,
       date: new Date('2024-02-29'),
       dueDate: new Date('2024-02-29'),
       category: 'Payroll',
@@ -147,7 +147,7 @@ export async function seedExpenses(prisma: PrismaClient) {
     },
     {
       name: 'Monthly Rent - March',
-      amount: 8000.00,
+      amount: 8000.0,
       date: new Date('2024-03-01'),
       dueDate: new Date('2024-03-05'),
       category: 'Rent',
@@ -158,7 +158,7 @@ export async function seedExpenses(prisma: PrismaClient) {
     },
     {
       name: 'New Weight Set',
-      amount: 5000.00,
+      amount: 5000.0,
       date: new Date('2024-03-10'),
       dueDate: new Date('2024-03-15'),
       category: 'Equipment',
@@ -169,7 +169,7 @@ export async function seedExpenses(prisma: PrismaClient) {
     },
     {
       name: 'Insurance - Quarterly',
-      amount: 4500.00,
+      amount: 4500.0,
       date: new Date('2024-03-15'),
       dueDate: new Date('2024-03-20'),
       category: 'Insurance',
@@ -182,7 +182,7 @@ export async function seedExpenses(prisma: PrismaClient) {
     // Overdue expenses (past due, unpaid)
     {
       name: 'Internet & Phone - January',
-      amount: 300.00,
+      amount: 300.0,
       date: new Date('2024-01-05'),
       dueDate: new Date('2024-01-15'),
       category: 'Utilities',
@@ -193,7 +193,7 @@ export async function seedExpenses(prisma: PrismaClient) {
     },
     {
       name: 'Cleaning Supplies',
-      amount: 450.00,
+      amount: 450.0,
       date: new Date('2024-01-20'),
       dueDate: new Date('2024-01-25'),
       category: 'Supplies',
@@ -204,7 +204,7 @@ export async function seedExpenses(prisma: PrismaClient) {
     },
     {
       name: 'Software Subscription - CRM',
-      amount: 500.00,
+      amount: 500.0,
       date: new Date('2024-02-01'),
       dueDate: new Date('2024-02-10'),
       category: 'Software',
@@ -216,31 +216,16 @@ export async function seedExpenses(prisma: PrismaClient) {
   ];
 
   for (const expense of expenses) {
-    await prisma.expense.upsert({
+    const existing = await prisma.expense.findFirst({
       where: {
-        // Use a composite unique identifier
-        name_date: {
-          name: expense.name,
-          date: expense.date,
-        },
+        name: expense.name,
+        date: expense.date,
       },
-      update: {},
-      create: expense,
     });
-  }
 
-  // Since we don't have a unique constraint on name+date, let's handle differently
-  // Delete and recreate for demo
-  await prisma.expense.deleteMany({
-    where: {
-      name: { in: expenses.map((e) => e.name) },
-    },
-  });
-
-  for (const expense of expenses) {
-    await prisma.expense.create({
-      data: expense,
-    });
+    if (!existing) {
+      await prisma.expense.create({ data: expense });
+    }
   }
 
   console.log(`    ✅ Seeded ${expenses.length} expenses`);

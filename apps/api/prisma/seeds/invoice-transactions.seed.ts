@@ -24,11 +24,12 @@ export async function seedInvoiceTransactions(prisma: PrismaClient) {
         invoiceId: invoice.id,
         type: 'PAYMENT' as const,
         amount: paidAmount,
-        occurredAt: invoice.paidAt || new Date(invoice.issuedAt!.getTime() + 2 * 24 * 60 * 60 * 1000),
+        occurredAt:
+          invoice.paidAt || new Date(invoice.issuedAt!.getTime() + 2 * 24 * 60 * 60 * 1000),
         paymentMethod: invoice.paymentMethod || 'card',
         note: `Full payment for invoice ${invoice.number}`,
         referenceId: `TXN-${invoice.number}-001`,
-        submissionKey: `sub_${invoice.number}_${Date.now()}`,
+        submissionKey: `sub_${invoice.number}`,
       });
     } else {
       // Partial payment
@@ -36,11 +37,12 @@ export async function seedInvoiceTransactions(prisma: PrismaClient) {
         invoiceId: invoice.id,
         type: 'PAYMENT' as const,
         amount: paidAmount,
-        occurredAt: invoice.paidAt || new Date(invoice.issuedAt!.getTime() + 2 * 24 * 60 * 60 * 1000),
+        occurredAt:
+          invoice.paidAt || new Date(invoice.issuedAt!.getTime() + 2 * 24 * 60 * 60 * 1000),
         paymentMethod: invoice.paymentMethod || 'cash',
         note: `Partial payment for invoice ${invoice.number}`,
         referenceId: `TXN-${invoice.number}-001`,
-        submissionKey: `sub_${invoice.number}_${Date.now()}`,
+        submissionKey: `sub_${invoice.number}`,
       });
     }
   }
@@ -59,21 +61,24 @@ export async function seedInvoiceTransactions(prisma: PrismaClient) {
       paymentMethod: 'card',
       note: `Refund for invoice ${invoice.number}`,
       referenceId: `REF-${invoice.number}-001`,
-      submissionKey: `ref_${invoice.number}_${Date.now()}`,
+      submissionKey: `ref_${invoice.number}`,
     });
   }
 
   for (const tx of transactions) {
-    await prisma.invoiceTransaction.upsert({
+    const existing = await prisma.invoiceTransaction.findFirst({
       where: {
-        invoiceId_submissionKey: {
-          invoiceId: tx.invoiceId,
-          submissionKey: tx.submissionKey,
-        },
+        invoiceId: tx.invoiceId,
+        type: tx.type,
+        referenceId: tx.referenceId,
       },
-      update: {},
-      create: tx,
     });
+
+    if (!existing) {
+      await prisma.invoiceTransaction.create({
+        data: tx,
+      });
+    }
   }
 
   console.log(`    ✅ Seeded ${transactions.length} invoice transactions`);

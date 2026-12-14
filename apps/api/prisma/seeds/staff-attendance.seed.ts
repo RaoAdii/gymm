@@ -26,11 +26,12 @@ export async function seedStaffAttendance(prisma: PrismaClient) {
       // Staff work weekdays mostly
       const dayOfWeek = d.getDay();
       const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-      const attendChance = isWeekend ? 0.2 : 0.9;
+      const attendanceSeed = (Number(staff.id % 97n) * 31 + d.getDate() * 17) % 100;
+      const attendThreshold = isWeekend ? 20 : 90;
 
-      if (Math.random() < attendChance) {
-        const checkInHour = 8 + Math.floor(Math.random() * 2); // 8-9 AM
-        const checkInMinute = Math.floor(Math.random() * 60);
+      if (attendanceSeed < attendThreshold) {
+        const checkInHour = 8 + (attendanceSeed % 2);
+        const checkInMinute = (attendanceSeed * 37) % 60;
         const checkInAt = new Date(d);
         checkInAt.setHours(checkInHour, checkInMinute, 0, 0);
 
@@ -38,27 +39,23 @@ export async function seedStaffAttendance(prisma: PrismaClient) {
           staffId: staff.id,
           checkedInById: checker?.id,
           visitedOn: new Date(d),
-          checkedInAt,
+          checkedInAt: checkInAt,
         });
       }
     }
   }
 
   for (const att of attendances) {
-    try {
-      await prisma.staffAttendance.upsert({
-        where: {
-          staffId_visitedOn: {
-            staffId: att.staffId,
-            visitedOn: att.visitedOn,
-          },
+    await prisma.staffAttendance.upsert({
+      where: {
+        staffId_visitedOn: {
+          staffId: att.staffId,
+          visitedOn: att.visitedOn,
         },
-        update: {},
-        create: att,
-      });
-    } catch (e) {
-      // Ignore duplicates
-    }
+      },
+      update: {},
+      create: att,
+    });
   }
 
   console.log(`    ✅ Seeded ${attendances.length} staff attendances`);

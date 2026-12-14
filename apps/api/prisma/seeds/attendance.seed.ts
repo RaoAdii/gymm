@@ -25,16 +25,16 @@ export async function seedAttendance(prisma: PrismaClient) {
     const startDate = new Date('2024-07-15');
     const endDate = new Date('2024-08-14');
 
-    // Random attendance ~3-4 times per week
+    // Deterministic attendance averaging 3-4 visits per week
     for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
-      // Skip weekends randomly (70% chance of attending on weekdays, 30% on weekends)
       const dayOfWeek = d.getDay();
       const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-      const attendChance = isWeekend ? 0.3 : 0.6;
+      const attendanceSeed = (Number(member.id % 97n) * 31 + d.getDate() * 17) % 100;
+      const attendThreshold = isWeekend ? 30 : 60;
 
-      if (Math.random() < attendChance) {
-        const checkInHour = 6 + Math.floor(Math.random() * 12); // 6 AM - 6 PM
-        const checkInMinute = Math.floor(Math.random() * 60);
+      if (attendanceSeed < attendThreshold) {
+        const checkInHour = 6 + (attendanceSeed % 12);
+        const checkInMinute = (attendanceSeed * 37) % 60;
         const checkInAt = new Date(d);
         checkInAt.setHours(checkInHour, checkInMinute, 0, 0);
 
@@ -43,7 +43,7 @@ export async function seedAttendance(prisma: PrismaClient) {
           subscriptionId: sub.id,
           checkedInById: staff?.id,
           visitedOn: new Date(d),
-          checkedInAt,
+          checkedInAt: checkInAt,
         });
       }
     }
@@ -51,20 +51,16 @@ export async function seedAttendance(prisma: PrismaClient) {
 
   // Insert in batches to avoid unique constraint issues
   for (const att of attendances) {
-    try {
-      await prisma.attendance.upsert({
-        where: {
-          memberId_visitedOn: {
-            memberId: att.memberId,
-            visitedOn: att.visitedOn,
-          },
+    await prisma.attendance.upsert({
+      where: {
+        memberId_visitedOn: {
+          memberId: att.memberId,
+          visitedOn: att.visitedOn,
         },
-        update: {},
-        create: att,
-      });
-    } catch (e) {
-      // Ignore duplicates
-    }
+      },
+      update: {},
+      create: att,
+    });
   }
 
   console.log(`    ✅ Seeded ${attendances.length} member attendances`);

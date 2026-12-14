@@ -4,7 +4,7 @@
   "private": true,
   "description": "Gym management system - TypeScript port of Gymmm",
   "scripts": {
-    "dev": "pnpm --filter=web dev & pnpm --filter=api start:dev",
+    "dev": "pnpm --recursive --parallel --filter @gymie/api --filter @gymie/web run dev",
     "build": "pnpm -r run build",
     "typecheck": "pnpm -r run typecheck",
     "lint": "pnpm -r run lint",
@@ -36,6 +36,8 @@
   },
   "packageManager": "pnpm@9.4.0",
   "dependencies": {
-    "@tanstack/react-query-devtools": "5.28.0"
+    "@tanstack/react-query-devtools": "5.28.0",
+    "@types/joi": "^17.2.3",
+    "joi": "^18.3.2"
   }
 }

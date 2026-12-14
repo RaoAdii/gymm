@@ -12,10 +12,22 @@ export async function seedSubscriptions(prisma: PrismaClient) {
 
   // Get plans
   const plans = await prisma.plan.findMany({
-    where: { code: { in: ['GYM-MONTHLY', 'GYM-QUARTERLY', 'GYM-ANNUAL', 'PT-4', 'PT-8', 'CLS-MONTHLY', 'POOL-MONTHLY'] } },
+    where: {
+      code: {
+        in: [
+          'GYM-MONTHLY',
+          'GYM-QUARTERLY',
+          'GYM-ANNUAL',
+          'PT-4',
+          'PT-8',
+          'CLS-MONTHLY',
+          'POOL-MONTHLY',
+        ],
+      },
+    },
   });
 
-  const planMap = new Map(plans.map((p) => [p.code, p]));
+  const planMap = new Map(plans.map(p => [p.code, p]));
 
   const subscriptions = [
     // John Doe - Active Annual Gym
@@ -26,7 +38,7 @@ export async function seedSubscriptions(prisma: PrismaClient) {
       endDate: new Date('2025-01-14'),
       status: 'ONGOING' as const,
       autoRenew: true,
-      subscriptionFee: 480.00,
+      subscriptionFee: 480.0,
     },
     // Jane Smith - Active Quarterly Gym + PT
     {
@@ -36,7 +48,7 @@ export async function seedSubscriptions(prisma: PrismaClient) {
       endDate: new Date('2024-05-19'),
       status: 'ONGOING' as const,
       autoRenew: true,
-      subscriptionFee: 135.00,
+      subscriptionFee: 135.0,
     },
     {
       memberId: members[1].id,
@@ -45,7 +57,7 @@ export async function seedSubscriptions(prisma: PrismaClient) {
       endDate: new Date('2024-04-19'),
       status: 'ONGOING' as const,
       autoRenew: false,
-      subscriptionFee: 360.00,
+      subscriptionFee: 360.0,
     },
     // Mike Johnson - Active Monthly Gym
     {
@@ -55,7 +67,7 @@ export async function seedSubscriptions(prisma: PrismaClient) {
       endDate: new Date('2024-04-09'),
       status: 'ONGOING' as const,
       autoRenew: true,
-      subscriptionFee: 50.00,
+      subscriptionFee: 50.0,
     },
     // Sarah Williams - Active Monthly Gym + Classes
     {
@@ -65,7 +77,7 @@ export async function seedSubscriptions(prisma: PrismaClient) {
       endDate: new Date('2024-05-04'),
       status: 'ONGOING' as const,
       autoRenew: true,
-      subscriptionFee: 50.00,
+      subscriptionFee: 50.0,
     },
     {
       memberId: members[3].id,
@@ -74,7 +86,7 @@ export async function seedSubscriptions(prisma: PrismaClient) {
       endDate: new Date('2024-05-04'),
       status: 'ONGOING' as const,
       autoRenew: true,
-      subscriptionFee: 80.00,
+      subscriptionFee: 80.0,
     },
     // David Brown - Expired (inactive member)
     {
@@ -84,7 +96,7 @@ export async function seedSubscriptions(prisma: PrismaClient) {
       endDate: new Date('2023-11-30'),
       status: 'EXPIRED' as const,
       autoRenew: false,
-      subscriptionFee: 50.00,
+      subscriptionFee: 50.0,
     },
     // Emily Davis - Active Monthly Gym
     {
@@ -94,7 +106,7 @@ export async function seedSubscriptions(prisma: PrismaClient) {
       endDate: new Date('2024-06-19'),
       status: 'ONGOING' as const,
       autoRenew: true,
-      subscriptionFee: 50.00,
+      subscriptionFee: 50.0,
     },
     // Robert Wilson - Active Monthly Gym + Pool
     {
@@ -104,7 +116,7 @@ export async function seedSubscriptions(prisma: PrismaClient) {
       endDate: new Date('2024-07-14'),
       status: 'ONGOING' as const,
       autoRenew: true,
-      subscriptionFee: 50.00,
+      subscriptionFee: 50.0,
     },
     {
       memberId: members[6].id,
@@ -113,7 +125,7 @@ export async function seedSubscriptions(prisma: PrismaClient) {
       endDate: new Date('2024-07-14'),
       status: 'ONGOING' as const,
       autoRenew: true,
-      subscriptionFee: 40.00,
+      subscriptionFee: 40.0,
     },
     // Lisa Anderson - Active Quarterly Gym
     {
@@ -123,7 +135,7 @@ export async function seedSubscriptions(prisma: PrismaClient) {
       endDate: new Date('2024-10-08'),
       status: 'ONGOING' as const,
       autoRenew: true,
-      subscriptionFee: 135.00,
+      subscriptionFee: 135.0,
     },
     // James Taylor - Active Monthly Gym
     {
@@ -133,7 +145,7 @@ export async function seedSubscriptions(prisma: PrismaClient) {
       endDate: new Date('2024-08-31'),
       status: 'ONGOING' as const,
       autoRenew: true,
-      subscriptionFee: 50.00,
+      subscriptionFee: 50.0,
     },
     // Amanda Thomas - Expired (archived member)
     {
@@ -143,7 +155,7 @@ export async function seedSubscriptions(prisma: PrismaClient) {
       endDate: new Date('2024-08-14'),
       status: 'EXPIRED' as const,
       autoRenew: false,
-      subscriptionFee: 480.00,
+      subscriptionFee: 480.0,
     },
     // Upcoming subscription (for testing upcoming status)
     {
@@ -153,7 +165,7 @@ export async function seedSubscriptions(prisma: PrismaClient) {
       endDate: new Date('2025-02-14'),
       status: 'UPCOMING' as const,
       autoRenew: false,
-      subscriptionFee: 200.00,
+      subscriptionFee: 200.0,
     },
     // Expiring soon subscription (for testing expiring status)
     {
@@ -163,7 +175,7 @@ export async function seedSubscriptions(prisma: PrismaClient) {
       endDate: new Date('2024-11-30'),
       status: 'EXPIRING' as const,
       autoRenew: false,
-      subscriptionFee: 200.00,
+      subscriptionFee: 200.0,
     },
     // Renewed subscription (for testing renewed status)
     {
@@ -173,22 +185,22 @@ export async function seedSubscriptions(prisma: PrismaClient) {
       endDate: new Date('2024-07-19'),
       status: 'RENEWED' as const,
       autoRenew: false,
-      subscriptionFee: 200.00,
+      subscriptionFee: 200.0,
     },
   ];
 
   for (const sub of subscriptions) {
-    await prisma.subscription.upsert({
+    const existing = await prisma.subscription.findFirst({
       where: {
-        memberId_planId_startDate: {
-          memberId: sub.memberId,
-          planId: sub.planId,
-          startDate: sub.startDate,
-        },
+        memberId: sub.memberId,
+        planId: sub.planId,
+        startDate: sub.startDate,
       },
-      update: {},
-      create: sub,
     });
+
+    if (!existing) {
+      await prisma.subscription.create({ data: sub });
+    }
   }
 
   console.log(`    ✅ Seeded ${subscriptions.length} subscriptions`);
