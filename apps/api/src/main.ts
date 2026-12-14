@@ -16,10 +16,12 @@ async function bootstrap(): Promise<void> {
   const env = config.get<string>('NODE_ENV') ?? 'development';
 
   // Security middleware
-  app.use(helmet({
-    contentSecurityPolicy: env === 'production' ? undefined : false,
-    crossOriginEmbedderPolicy: false,
-  }));
+  app.use(
+    helmet({
+      contentSecurityPolicy: env === 'production' ? undefined : false,
+      crossOriginEmbedderPolicy: false,
+    })
+  );
 
   // CORS
   app.enableCors({
@@ -46,7 +48,7 @@ async function bootstrap(): Promise<void> {
         enableImplicitConversion: true,
       },
       errorHttpStatusCode: 422,
-    }),
+    })
   );
 
   // Swagger/OpenAPI
@@ -55,10 +57,7 @@ async function bootstrap(): Promise<void> {
       .setTitle('Gymie API')
       .setDescription('Gym Management System API')
       .setVersion('1.0')
-      .addBearerAuth(
-        { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
-        'access-token',
-      )
+      .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' }, 'access-token')
       .addTag('auth', 'Authentication endpoints')
       .addTag('users', 'User management')
       .addTag('roles', 'Roles & permissions')

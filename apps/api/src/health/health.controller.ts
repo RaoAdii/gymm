@@ -9,7 +9,7 @@ export class HealthController {
 
   @Get()
   @ApiOperation({ summary: 'Health check endpoint' })
-  @ApiResponse({ status: 200, description: 'Service is healthy', type: Object })
+  @ApiResponse({ status: 200, description: 'Service is healthy' })
   @ApiResponse({ status: 503, description: 'Service is degraded' })
   async check(): Promise<HealthCheckResult> {
     return this.healthService.check();
