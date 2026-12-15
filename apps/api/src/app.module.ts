@@ -10,6 +10,7 @@ import { RolesModule } from './roles/roles.module';
 import { PermissionsModule } from './permissions/permissions.module';
 import { ServicesModule } from './services/services.module';
 import { PlansModule } from './plans/plans.module';
+import { MembersModule } from './members/members.module';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { PlansModule } from './plans/plans.module';
     PermissionsModule,
     ServicesModule,
     PlansModule,
+    MembersModule,
   ],
   providers: [
     {

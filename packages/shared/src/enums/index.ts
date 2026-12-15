@@ -9,3 +9,4 @@ export * from './communication-template-key';
 export * from './communication-retry-handler';
 export * from './communication-delivery-status';
 export * from './staff-leave-type';
+export * from './gender';
