@@ -11,6 +11,8 @@ import { PermissionsModule } from './permissions/permissions.module';
 import { ServicesModule } from './services/services.module';
 import { PlansModule } from './plans/plans.module';
 import { MembersModule } from './members/members.module';
+import { SubscriptionsModule } from './subscriptions/subscriptions.module';
+import { InvoicesModule } from './invoices/invoices.module';
 
 @Module({
   imports: [
@@ -34,6 +36,8 @@ import { MembersModule } from './members/members.module';
     ServicesModule,
     PlansModule,
     MembersModule,
+    SubscriptionsModule,
+    InvoicesModule,
   ],
   providers: [
     {
