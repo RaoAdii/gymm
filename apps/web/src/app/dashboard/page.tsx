@@ -139,6 +139,45 @@ export default function DashboardPage() {
               { href: '/services', label: 'Services', permission: 'view services' },
               { href: '/plans', label: 'Plans', permission: 'view plans' },
               { href: '/members', label: 'Members', permission: 'view members' },
+              {
+                href: '/manage/subscriptions',
+                label: 'Subscriptions',
+                permission: 'view subscriptions',
+              },
+              { href: '/manage/invoices', label: 'Invoices', permission: 'view invoices' },
+              { href: '/manage/enquiries', label: 'Enquiries', permission: 'view enquiries' },
+              { href: '/manage/follow-ups', label: 'Follow-ups', permission: 'view follow-ups' },
+              { href: '/manage/expenses', label: 'Expenses', permission: 'view expenses' },
+              { href: '/manage/attendance', label: 'Attendance', permission: 'view attendances' },
+              {
+                href: '/manage/staff-attendance',
+                label: 'Staff attendance',
+                permission: 'view staff attendances',
+              },
+              {
+                href: '/manage/staff-leaves',
+                label: 'Staff leave',
+                permission: 'view staff leaves',
+              },
+              {
+                href: '/manage/staff-activities',
+                label: 'Staff activity',
+                permission: 'view staff activities',
+              },
+              {
+                href: '/manage/communication-templates',
+                label: 'Message templates',
+                permission: 'view communication templates',
+              },
+              {
+                href: '/manage/communication-deliveries',
+                label: 'Message deliveries',
+                permission: 'view communication deliveries',
+              },
+              { href: '/manage/users', label: 'Staff accounts', permission: 'view users' },
+              { href: '/manage/roles', label: 'Roles', permission: 'view roles' },
+              { href: '/manage/permissions', label: 'Permissions', permission: 'view permissions' },
+              { href: '/manage/settings', label: 'Settings', permission: 'view settings' },
             ]
               .filter(item => permissions.has(item.permission))
               .map(item => (

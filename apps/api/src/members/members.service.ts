@@ -69,6 +69,20 @@ export interface MemberWithRelations {
   createdAt: Date;
   updatedAt: Date;
   deletedAt: Date | null;
+  subscriptions?: Array<{
+    id: number;
+    startDate: Date;
+    endDate: Date;
+    status: string;
+    plan?: { id: number; name: string } | null;
+  }>;
+  attendances?: Array<{
+    id: number;
+    checkedInAt: Date;
+    checkedOutAt: Date | null;
+    durationMinutes: number | null;
+  }>;
+  enquiry?: { id: number; name: string; status: string } | null;
 }
 
 export interface PaginationMeta {
@@ -269,7 +283,10 @@ export class MembersService {
     else if (trashed === 'only') where.deletedAt = { not: null };
 
     const includeRelations: Prisma.MemberInclude = {
-      subscriptions: { where: trashed !== 'only' ? { deletedAt: null } : undefined },
+      subscriptions: {
+        where: trashed !== 'only' ? { deletedAt: null } : undefined,
+        include: { plan: { select: { id: true, name: true } } },
+      },
       attendances: { where: trashed !== 'only' ? { deletedAt: null } : undefined },
       enquiry: true,
     };
@@ -467,6 +484,36 @@ export class MembersService {
       createdAt: m.createdAt as Date,
       updatedAt: m.updatedAt as Date,
       deletedAt: (m.deletedAt as Date) ?? null,
+      subscriptions: Array.isArray(m.subscriptions)
+        ? (m.subscriptions as Array<Record<string, unknown>>).map(subscription => {
+            const plan = subscription.plan as Record<string, unknown> | null;
+            return {
+              id: Number(subscription.id),
+              startDate: subscription.startDate as Date,
+              endDate: subscription.endDate as Date,
+              status: String(subscription.status),
+              plan: plan ? { id: Number(plan.id), name: String(plan.name) } : null,
+            };
+          })
+        : undefined,
+      attendances: Array.isArray(m.attendances)
+        ? (m.attendances as Array<Record<string, unknown>>).map(attendance => ({
+            id: Number(attendance.id),
+            checkedInAt: attendance.checkedInAt as Date,
+            checkedOutAt: (attendance.checkedOutAt as Date) ?? null,
+            durationMinutes:
+              attendance.durationMinutes === null || attendance.durationMinutes === undefined
+                ? null
+                : Number(attendance.durationMinutes),
+          }))
+        : undefined,
+      enquiry: m.enquiry
+        ? {
+            id: Number((m.enquiry as Record<string, unknown>).id),
+            name: String((m.enquiry as Record<string, unknown>).name),
+            status: String((m.enquiry as Record<string, unknown>).status),
+          }
+        : null,
     };
   }
 }

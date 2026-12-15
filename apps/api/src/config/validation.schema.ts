@@ -25,7 +25,7 @@ export const validationSchema = Joi.object({
   MAIL_PORT: Joi.number().port().default(1025),
   MAIL_USER: Joi.string().allow('').optional(),
   MAIL_PASSWORD: Joi.string().allow('').optional(),
-  MAIL_FROM: Joi.string().email().default('noreply@gymm.local'),
+  MAIL_FROM: Joi.string().email().default('noreply@example.com'),
   MAIL_FROM_NAME: Joi.string().default('Gymm'),
 
   // JWT

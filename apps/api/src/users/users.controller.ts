@@ -72,8 +72,12 @@ export class UsersController {
   @CheckAbilities({ action: Action.Update, subject: 'User' })
   @ApiOperation({ summary: 'Update a user' })
   @ApiParam({ name: 'id', type: Number })
-  async update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateUserDto) {
-    return this.usersService.update(id, dto);
+  async update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateUserDto,
+    @CurrentUser('id') actorId: number
+  ) {
+    return this.usersService.update(id, dto, actorId);
   }
 
   @Delete(':id')

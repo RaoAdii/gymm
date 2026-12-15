@@ -41,6 +41,9 @@ The current TypeScript implementation includes:
 - A Next.js web interface for the implemented workflows
 - Background processing with BullMQ and Redis
 - API reference via Swagger in development
+- Management pages for subscriptions, invoices/payments, enquiries/follow-ups,
+  expenses, attendance, staff, communications, users, roles, permissions, and settings
+- Member profile pages with subscription and attendance history
 
 Feature coverage is still in progress. Some modules have API support before
 their web screens and full integration flows are complete.
@@ -133,7 +136,7 @@ out of Git.
 | `pnpm typecheck` | Type-check workspace packages |
 | `pnpm lint` | Run workspace lint scripts |
 | `pnpm test` | Run configured unit and integration tests |
-| `pnpm --filter @gymm/web test:e2e` | Run web Playwright tests, when specs and browser setup are available |
+| `pnpm --filter @gymm/web test:e2e` | Run the Playwright browser suite (install Chromium first) |
 | `pnpm db:generate` | Generate the Prisma client |
 | `pnpm --filter @gymm/api db:migrate:deploy` | Apply committed migrations |
 | `pnpm db:push` | Push the Prisma schema during local development |
@@ -170,8 +173,29 @@ pnpm test
 pnpm build
 ```
 
-The web package defines Playwright commands, but browser smoke coverage is not
-complete. A successful unit or build check does not establish full feature
+### Browser smoke tests
+
+Install Playwright's Chromium browser once:
+
+```powershell
+pnpm --filter @gymm/web exec playwright install chromium
+```
+
+Start MySQL and Redis, apply migrations, seed the local database with demo login
+enabled, and start both app servers with `pnpm dev`. Then run the browser suite
+in another terminal:
+
+```powershell
+$env:GYMM_E2E_EMAIL = 'superadmin@gymm.local'
+$env:GYMM_E2E_PASSWORD = 'password123'
+pnpm --filter @gymm/web test:e2e
+```
+
+The authenticated browser tests cover sign-in, management page loading, member
+profiles, expense create/delete, and staff role assignment. They write test data
+to the configured database, so use a local development database. The login-page
+smoke test can run without credentials; authenticated cases are skipped unless
+both variables are set. Browser tests do not establish full legacy feature
 parity or production readiness.
 
 ## Phase status
@@ -180,11 +204,12 @@ parity or production readiness.
 | --- | --- |
 | Monorepo, local infrastructure, and CI | Implemented; production deployment setup remains |
 | Database schema, migration, and seed | Implemented; intended for a fresh database |
-| Authentication, users, and permissions | API implemented; full administrative UI and integration remain |
-| Services, plans, members, and subscriptions | API and core screens implemented; remaining views and end-to-end coverage remain |
-| Invoices, enquiries, and follow-ups | API implemented; management UI and integration coverage remain |
-| Settings, analytics, expenses, attendance, staff, and communications | API work is present; web feature parity remains in progress |
-| Browser end-to-end and production deployment | Not complete |
+| Authentication, users, roles, and permissions | API and staff account UI implemented; role assignment is restricted to roles the acting user holds |
+| Services, plans, and members | Lists and create/edit screens implemented; member detail includes subscription and attendance history |
+| Subscriptions and invoices | Management pages, renewal, payments, and invoice PDF actions implemented |
+| Enquiries, follow-ups, expenses, attendance, staff, and communications | Management pages use the available API workflows; some legacy-only actions remain to be ported |
+| Browser end-to-end | Login, management page, member profile, expense CRUD, and role-assignment smoke flows are configured |
+| Production deployment | Production compose and environment-specific operations still require deployment validation |
 
 `legacy/` and its tests remain the reference for behavior and acceptance
 criteria. Keep `docs/inventory.md` current as additional legacy behavior is

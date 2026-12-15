@@ -28,6 +28,8 @@ pnpm-debug.log*
 # Testing
 coverage/
 .nyc_output/
+playwright-report/
+test-results/
 
 # Docker
 docker-compose.override.yml
@@ -38,6 +40,7 @@ Thumbs.db
 
 # Prisma
 apps/api/prisma/migrations/.migration_lock.toml
+apps/api/storage/
 
 # Misc
 *.tsbuildinfo

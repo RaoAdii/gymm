@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ForbiddenException,
   ConflictException,
+  BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -80,11 +81,30 @@ export interface UserFilterParams {
   status?: string;
 }
 
+export function assertMayAssignRoles(
+  actor: { roleNames: string[]; permissionNames: string[]; roleIds: bigint[] },
+  requestedRoleIds: bigint[]
+) {
+  const isSuperAdmin = actor.roleNames.includes('super_admin');
+  if (!isSuperAdmin && !actor.permissionNames.includes('assign roles')) {
+    throw new ForbiddenException('You do not have permission to assign roles');
+  }
+
+  if (!isSuperAdmin && requestedRoleIds.some(roleId => !actor.roleIds.includes(roleId))) {
+    throw new ForbiddenException('You cannot assign a role you do not hold');
+  }
+}
+
 @Injectable()
 export class UsersService {
   constructor(private prisma: PrismaService) {}
 
-  async create(dto: CreateUserDto, _userId: number): Promise<UserWithRelations> {
+  async create(dto: CreateUserDto, userId: number): Promise<UserWithRelations> {
+    const assignedRoleIds =
+      dto.roleIds === undefined
+        ? undefined
+        : await this.validateRoleAssignment(dto.roleIds, userId);
+
     // Check if email exists
     const existing = await this.prisma.user.findUnique({
       where: { email: dto.email },
@@ -95,15 +115,22 @@ export class UsersService {
 
     const hashedPassword = await bcrypt.hash(dto.password, 12);
 
+    const userData = { ...dto };
+    delete userData.roleIds;
     const user = await this.prisma.user.create({
       data: {
-        ...dto,
+        ...userData,
         password: hashedPassword,
         status: dto.status ?? 'ACTIVE',
         gender: dto.gender ?? Gender.MALE,
         pincode: dto.pincode ? parseInt(dto.pincode, 10) : undefined,
       },
     });
+
+    if (assignedRoleIds !== undefined) {
+      await this.replaceRoleAssignments(user.id, assignedRoleIds);
+      return this.findOne(Number(user.id));
+    }
 
     return this.mapUser(user);
   }
@@ -200,8 +227,13 @@ export class UsersService {
     return this.mapUser(user);
   }
 
-  async update(id: number, dto: UpdateUserDto): Promise<UserWithRelations> {
+  async update(id: number, dto: UpdateUserDto, actorId: number): Promise<UserWithRelations> {
     await this.findOne(id);
+
+    const assignedRoleIds =
+      dto.roleIds === undefined
+        ? undefined
+        : await this.validateRoleAssignment(dto.roleIds, actorId);
 
     if (dto.email) {
       const existing = await this.prisma.user.findUnique({ where: { email: dto.email } });
@@ -212,6 +244,7 @@ export class UsersService {
 
     // Create update data without pincode from dto (to avoid type conflict)
     const { pincode, ...restDto } = dto;
+    delete restDto.roleIds;
     const data: Prisma.UserUpdateInput = { ...restDto };
     if (dto.password) {
       data.password = await bcrypt.hash(dto.password, 12);
@@ -223,8 +256,87 @@ export class UsersService {
       data.pincode = parseInt(pincode, 10);
     }
 
-    const user = await this.prisma.user.update({ where: { id }, data });
+    if (assignedRoleIds === undefined) {
+      const user = await this.prisma.user.update({ where: { id }, data });
+      return this.mapUser(user);
+    }
+
+    const user = await this.prisma.$transaction(async transaction => {
+      await transaction.user.update({ where: { id }, data });
+      await transaction.modelHasRole.deleteMany({
+        where: { modelId: BigInt(id), modelType: 'User' },
+      });
+      if (assignedRoleIds.length > 0) {
+        await transaction.modelHasRole.createMany({
+          data: assignedRoleIds.map(roleId => ({
+            roleId,
+            modelType: 'User',
+            modelId: BigInt(id),
+          })),
+        });
+      }
+      return transaction.user.findUniqueOrThrow({
+        where: { id },
+        include: {
+          roles: {
+            include: { role: { include: { permissions: { include: { permission: true } } } } },
+          },
+          permissions: { include: { permission: true } },
+        },
+      });
+    });
     return this.mapUser(user);
+  }
+
+  private async validateRoleAssignment(roleIds: number[], actorId: number) {
+    const normalizedIds = [...new Set(roleIds)].map(BigInt);
+    const [actor, requestedRoles] = await Promise.all([
+      this.prisma.user.findUnique({
+        where: { id: BigInt(actorId) },
+        include: {
+          roles: {
+            include: { role: { include: { permissions: { include: { permission: true } } } } },
+          },
+          permissions: { include: { permission: true } },
+        },
+      }),
+      this.prisma.role.findMany({ where: { id: { in: normalizedIds } }, select: { id: true } }),
+    ]);
+
+    if (!actor || actor.status !== Status.ACTIVE || actor.deletedAt) {
+      throw new ForbiddenException('The current user cannot assign roles');
+    }
+    if (requestedRoles.length !== normalizedIds.length) {
+      throw new BadRequestException('One or more selected roles do not exist');
+    }
+
+    const actorRoles = actor.roles.map(({ role }) => role);
+    const permissionNames = [
+      ...actor.permissions.map(({ permission }) => permission.name),
+      ...actorRoles.flatMap(role => role.permissions.map(({ permission }) => permission.name)),
+    ];
+    assertMayAssignRoles(
+      {
+        roleNames: actorRoles.map(role => role.name),
+        permissionNames: [...new Set(permissionNames)],
+        roleIds: actorRoles.map(role => role.id),
+      },
+      normalizedIds
+    );
+    return normalizedIds;
+  }
+
+  private async replaceRoleAssignments(userId: bigint, roleIds: bigint[]) {
+    await this.prisma.$transaction(async transaction => {
+      await transaction.modelHasRole.deleteMany({
+        where: { modelId: userId, modelType: 'User' },
+      });
+      if (roleIds.length > 0) {
+        await transaction.modelHasRole.createMany({
+          data: roleIds.map(roleId => ({ roleId, modelType: 'User', modelId: userId })),
+        });
+      }
+    });
   }
 
   async softDelete(id: number): Promise<UserWithRelations> {

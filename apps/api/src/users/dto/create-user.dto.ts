@@ -1,6 +1,18 @@
-import { IsEmail, IsString, IsOptional, IsIn, MinLength, MaxLength } from 'class-validator';
+import {
+  ArrayUnique,
+  IsArray,
+  IsEmail,
+  IsString,
+  IsOptional,
+  IsIn,
+  IsInt,
+  Min,
+  MinLength,
+  MaxLength,
+} from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Status } from '@prisma/client';
+import { Type } from 'class-transformer';
 
 export class CreateUserDto {
   @ApiProperty({ example: 'John Doe', maxLength: 255 })
@@ -66,4 +78,13 @@ export class CreateUserDto {
   @IsOptional()
   @IsString()
   pincode?: string;
+
+  @ApiPropertyOptional({ type: [Number], description: 'Role IDs to assign to the user' })
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @Type(() => Number)
+  @IsInt({ each: true })
+  @Min(1, { each: true })
+  roleIds?: number[];
 }

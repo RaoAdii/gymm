@@ -89,12 +89,20 @@ export default function MembersPage() {
         }}
         page={page}
         renderActions={row => (
-          <Link
-            className="font-medium text-blue-700 hover:text-blue-800"
-            href={`/members/${row.id}/edit`}
-          >
-            Edit
-          </Link>
+          <div className="flex gap-3">
+            <Link
+              className="font-medium text-blue-700 hover:text-blue-800"
+              href={`/members/${row.id}`}
+            >
+              View
+            </Link>
+            <Link
+              className="font-medium text-blue-700 hover:text-blue-800"
+              href={`/members/${row.id}/edit`}
+            >
+              Edit
+            </Link>
+          </div>
         )}
         rowId={row => row.id}
         rows={members.data?.data ?? []}

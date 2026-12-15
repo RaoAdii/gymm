@@ -25,7 +25,7 @@ export default registerAs('app', () => ({
     port: parseInt(process.env.MAIL_PORT || '1025', 10),
     user: process.env.MAIL_USER || undefined,
     password: process.env.MAIL_PASSWORD || undefined,
-    from: process.env.MAIL_FROM || 'noreply@gymm.local',
+    from: process.env.MAIL_FROM || 'noreply@example.com',
     fromName: process.env.MAIL_FROM_NAME || 'Gymm',
   },
 

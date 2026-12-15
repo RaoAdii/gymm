@@ -5,12 +5,34 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 
 const navigationItems = [
+  { href: '/dashboard', label: 'Dashboard', key: 'dashboard' },
+  { href: '/members', label: 'Members', key: 'members' },
   { href: '/services', label: 'Services', key: 'services' },
   { href: '/plans', label: 'Plans', key: 'plans' },
-  { href: '/members', label: 'Members', key: 'members' },
+  { href: '/manage/subscriptions', label: 'Subscriptions', key: 'subscriptions' },
+  { href: '/manage/invoices', label: 'Invoices', key: 'invoices' },
+  { href: '/manage/enquiries', label: 'Enquiries', key: 'enquiries' },
+  { href: '/manage/follow-ups', label: 'Follow-ups', key: 'follow-ups' },
+  { href: '/manage/expenses', label: 'Expenses', key: 'expenses' },
+  { href: '/manage/attendance', label: 'Attendance', key: 'attendance' },
+  { href: '/manage/staff-attendance', label: 'Staff attendance', key: 'staff-attendance' },
+  { href: '/manage/staff-leaves', label: 'Staff leave', key: 'staff-leaves' },
+  { href: '/manage/staff-activities', label: 'Staff activity', key: 'staff-activities' },
+  {
+    href: '/manage/communication-templates',
+    label: 'Message templates',
+    key: 'communication-templates',
+  },
+  {
+    href: '/manage/communication-deliveries',
+    label: 'Message deliveries',
+    key: 'communication-deliveries',
+  },
+  { href: '/manage/users', label: 'Staff accounts', key: 'users' },
+  { href: '/manage/roles', label: 'Roles', key: 'roles' },
+  { href: '/manage/permissions', label: 'Permissions', key: 'permissions' },
+  { href: '/manage/settings', label: 'Settings', key: 'settings' },
 ] as const;
-
-export type ResourceKey = (typeof navigationItems)[number]['key'];
 
 export function useRequireAuth() {
   const router = useRouter();
@@ -28,7 +50,7 @@ export function useRequireAuth() {
   return authenticated;
 }
 
-export function ResourceNavigation({ active }: { active: ResourceKey }) {
+export function ResourceNavigation({ active }: { active: string }) {
   const pathname = usePathname();
 
   return (
@@ -57,7 +79,7 @@ export function ResourceNavigation({ active }: { active: ResourceKey }) {
   );
 }
 
-export function ResourceLayout({ active, children }: { active: ResourceKey; children: ReactNode }) {
+export function ResourceLayout({ active, children }: { active: string; children: ReactNode }) {
   return (
     <main className="min-h-screen bg-slate-50">
       <header className="border-b border-slate-200 bg-white">
