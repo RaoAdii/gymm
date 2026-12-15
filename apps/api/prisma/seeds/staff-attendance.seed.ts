@@ -7,12 +7,12 @@ export async function seedStaffAttendance(prisma: PrismaClient) {
   // Get staff users (non-admin)
   const staffUsers = await prisma.user.findMany({
     where: {
-      email: { in: ['staff@gymie.local', 'trainer@gymie.local', 'manager@gymie.local'] },
+      email: { in: ['staff@gymm.local', 'trainer@gymm.local', 'manager@gymm.local'] },
     },
   });
 
   const checker = await prisma.user.findFirst({
-    where: { email: 'admin@gymie.local' },
+    where: { email: 'admin@gymm.local' },
   });
 
   const attendances = [];

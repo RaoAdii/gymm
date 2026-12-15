@@ -1,8 +1,8 @@
 {
-  "name": "@gymie/api",
+  "name": "@gymm/api",
   "version": "0.0.0",
   "private": true,
-  "description": "Gymie API - NestJS backend",
+  "description": "Gymm API - NestJS backend",
   "scripts": {
     "build": "nest build",
     "dev": "nest start --watch",

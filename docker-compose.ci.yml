@@ -5,9 +5,9 @@ services:
     image: mysql:8.0
     environment:
       MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: gymie_test
-      MYSQL_USER: gymie
-      MYSQL_PASSWORD: gymie
+      MYSQL_DATABASE: gymm_test
+      MYSQL_USER: gymm
+      MYSQL_PASSWORD: gymm
     ports:
       - "3306:3306"
     tmpfs:

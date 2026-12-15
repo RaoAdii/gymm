@@ -12,7 +12,7 @@ export async function seedAttendance(prisma: PrismaClient) {
 
   // Get a staff user for check-in
   const staff = await prisma.user.findFirst({
-    where: { email: 'staff@gymie.local' },
+    where: { email: 'staff@gymm.local' },
   });
 
   const attendances = [];

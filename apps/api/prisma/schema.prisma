@@ -1,4 +1,4 @@
-// Prisma Schema for Gymie API
+// Prisma Schema for Gymm API
 // Generated from Laravel migrations end-state
 
 generator client {

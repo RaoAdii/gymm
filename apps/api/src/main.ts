@@ -54,7 +54,7 @@ async function bootstrap(): Promise<void> {
   // Swagger/OpenAPI
   if (config.get<boolean>('ENABLE_SWAGGER') ?? true) {
     const swaggerConfig = new DocumentBuilder()
-      .setTitle('Gymie API')
+      .setTitle('Gymm API')
       .setDescription('Gym Management System API')
       .setVersion('1.0')
       .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' }, 'access-token')

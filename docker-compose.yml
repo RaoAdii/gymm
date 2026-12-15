@@ -3,12 +3,12 @@ version: '3.8'
 services:
   mysql:
     image: mysql:8.0
-    container_name: gymie-mysql
+    container_name: gymm-mysql
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-gymie}
-      MYSQL_USER: ${MYSQL_USER:-gymie}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-gymie}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-gymm}
+      MYSQL_USER: ${MYSQL_USER:-gymm}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-gymm}
     ports:
       - "3306:3306"
     volumes:
@@ -20,11 +20,11 @@ services:
       retries: 10
       start_period: 30s
     networks:
-      - gymie-network
+      - gymm-network
 
   redis:
     image: redis:7-alpine
-    container_name: gymie-redis
+    container_name: gymm-redis
     ports:
       - "6379:6379"
     volumes:
@@ -35,11 +35,11 @@ services:
       timeout: 3s
       retries: 5
     networks:
-      - gymie-network
+      - gymm-network
 
   mailpit:
     image: axllent/mailpit:latest
-    container_name: gymie-mailpit
+    container_name: gymm-mailpit
     ports:
       - "1025:1025"  # SMTP
       - "8025:8025"  # Web UI
@@ -53,12 +53,12 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      - gymie-network
+      - gymm-network
 
 volumes:
   mysql_data:
   redis_data:
 
 networks:
-  gymie-network:
+  gymm-network:
     driver: bridge

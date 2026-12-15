@@ -1,4 +1,4 @@
-// Barrel export for @gymie/shared
+// Barrel export for @gymm/shared
 
 export * from './enums';
 export * from './schemas';

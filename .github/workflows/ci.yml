@@ -9,9 +9,9 @@ on:
 env:
   NODE_VERSION: '20.x'
   MYSQL_ROOT_PASSWORD: root
-  MYSQL_DATABASE: gymie_test
-  MYSQL_USER: gymie
-  MYSQL_PASSWORD: gymie
+  MYSQL_DATABASE: gymm_test
+  MYSQL_USER: gymm
+  MYSQL_PASSWORD: gymm
   REDIS_HOST: localhost
   REDIS_PORT: 6379
   MAILPIT_HOST: localhost
@@ -54,9 +54,9 @@ jobs:
         image: mysql:8.0
         env:
           MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: gymie_test
-          MYSQL_USER: gymie
-          MYSQL_PASSWORD: gymie
+          MYSQL_DATABASE: gymm_test
+          MYSQL_USER: gymm
+          MYSQL_PASSWORD: gymm
         ports: ['3306:3306']
         options: >-
           --health-cmd="mysqladmin ping -h localhost -u root -proot"
@@ -163,7 +163,7 @@ jobs:
           context: ./apps/api
           push: false
           load: true
-          tags: gymie/api:latest
+          tags: gymm/api:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -173,6 +173,6 @@ jobs:
           context: ./apps/web
           push: false
           load: true
-          tags: gymie/web:latest
+          tags: gymm/web:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max

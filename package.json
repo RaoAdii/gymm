@@ -1,10 +1,10 @@
 {
-  "name": "gymie",
+  "name": "gymm",
   "version": "0.0.0",
   "private": true,
   "description": "Gym management system - TypeScript port of Gymmm",
   "scripts": {
-    "dev": "pnpm --recursive --parallel --filter @gymie/api --filter @gymie/web run dev",
+    "dev": "pnpm --recursive --parallel --filter @gymm/api --filter @gymm/web run dev",
     "build": "pnpm -r run build",
     "typecheck": "pnpm -r run typecheck",
     "lint": "pnpm -r run lint",

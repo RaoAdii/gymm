@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  transpilePackages: ['@gymie/shared'],
+  transpilePackages: ['@gymm/shared'],
   images: {
     domains: ['localhost'],
     formats: ['image/avif', 'image/webp'],

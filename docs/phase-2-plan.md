@@ -128,5 +128,5 @@
 - [ ] Prisma schema generates without errors
 - [ ] Database tables created via `db:push` (or migrate dev)
 - [ ] All seeds run successfully creating demo data
-- [ ] Demo login works (admin@gymie.local / password)
+- [ ] Demo login works (admin@gymm.local / password)
 - [ ] Changes committed with message `feat(prisma): complete schema with seeds`

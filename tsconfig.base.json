@@ -19,9 +19,9 @@
     "emitDecoratorMetadata": true,
     "baseUrl": ".",
     "paths": {
-      "@gymie/shared/*": ["packages/shared/src/*"],
-      "@gymie/api/*": ["apps/api/src/*"],
-      "@gymie/web/*": ["apps/web/src/*"]
+      "@gymm/shared/*": ["packages/shared/src/*"],
+      "@gymm/api/*": ["apps/api/src/*"],
+      "@gymm/web/*": ["apps/web/src/*"]
     }
   },
   "exclude": ["node_modules", "dist", "build", ".next", ".turbo"]

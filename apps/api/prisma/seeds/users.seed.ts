@@ -11,10 +11,10 @@ export async function seedUsers(prisma: PrismaClient) {
 
   // Super Admin
   const superAdmin = await prisma.user.upsert({
-    where: { email: 'superadmin@gymie.local' },
+    where: { email: 'superadmin@gymm.local' },
     update: {},
     create: {
-      email: 'superadmin@gymie.local',
+      email: 'superadmin@gymm.local',
       name: 'Super Admin',
       password: passwordHash,
       status: 'ACTIVE',
@@ -46,10 +46,10 @@ export async function seedUsers(prisma: PrismaClient) {
 
   // Admin
   const admin = await prisma.user.upsert({
-    where: { email: 'admin@gymie.local' },
+    where: { email: 'admin@gymm.local' },
     update: {},
     create: {
-      email: 'admin@gymie.local',
+      email: 'admin@gymm.local',
       name: 'Admin User',
       password: passwordHash,
       status: 'ACTIVE',
@@ -80,10 +80,10 @@ export async function seedUsers(prisma: PrismaClient) {
 
   // Manager
   const manager = await prisma.user.upsert({
-    where: { email: 'manager@gymie.local' },
+    where: { email: 'manager@gymm.local' },
     update: {},
     create: {
-      email: 'manager@gymie.local',
+      email: 'manager@gymm.local',
       name: 'Manager User',
       password: passwordHash,
       status: 'ACTIVE',
@@ -114,10 +114,10 @@ export async function seedUsers(prisma: PrismaClient) {
 
   // Staff
   const staff = await prisma.user.upsert({
-    where: { email: 'staff@gymie.local' },
+    where: { email: 'staff@gymm.local' },
     update: {},
     create: {
-      email: 'staff@gymie.local',
+      email: 'staff@gymm.local',
       name: 'Staff User',
       password: passwordHash,
       status: 'ACTIVE',
@@ -148,10 +148,10 @@ export async function seedUsers(prisma: PrismaClient) {
 
   // Trainer
   const trainer = await prisma.user.upsert({
-    where: { email: 'trainer@gymie.local' },
+    where: { email: 'trainer@gymm.local' },
     update: {},
     create: {
-      email: 'trainer@gymie.local',
+      email: 'trainer@gymm.local',
       name: 'Trainer User',
       password: passwordHash,
       status: 'ACTIVE',
@@ -182,10 +182,10 @@ export async function seedUsers(prisma: PrismaClient) {
 
   // Inactive user (for testing inactive user blocking)
   const inactiveUser = await prisma.user.upsert({
-    where: { email: 'inactive@gymie.local' },
+    where: { email: 'inactive@gymm.local' },
     update: {},
     create: {
-      email: 'inactive@gymie.local',
+      email: 'inactive@gymm.local',
       name: 'Inactive User',
       password: passwordHash,
       status: 'INACTIVE',
@@ -215,11 +215,11 @@ export async function seedUsers(prisma: PrismaClient) {
   }
 
   console.log('    ✅ Created demo users:');
-  console.log('       - superadmin@gymie.local (super_admin)');
-  console.log('       - admin@gymie.local (admin)');
-  console.log('       - manager@gymie.local (manager)');
-  console.log('       - staff@gymie.local (staff)');
-  console.log('       - trainer@gymie.local (trainer)');
-  console.log('       - inactive@gymie.local (staff, INACTIVE)');
+  console.log('       - superadmin@gymm.local (super_admin)');
+  console.log('       - admin@gymm.local (admin)');
+  console.log('       - manager@gymm.local (manager)');
+  console.log('       - staff@gymm.local (staff)');
+  console.log('       - trainer@gymm.local (trainer)');
+  console.log('       - inactive@gymm.local (staff, INACTIVE)');
   console.log('    🔑 Default password: password123');
 }

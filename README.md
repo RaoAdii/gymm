@@ -1,6 +1,8 @@
-# Gymie - Gym Management System
+# Gymm - Gym Management System
 
-TypeScript port of the Laravel/Filament "Gymmm" application.
+TypeScript port of the Laravel/Filament "Gymm" application.
+
+Maintained by RaoAdii. The upstream Laravel source and its original license and attribution are preserved in `legacy/` and `LICENSE`.
 
 ## Tech Stack
 
@@ -14,7 +16,7 @@ TypeScript port of the Laravel/Filament "Gymmm" application.
 ## Project Structure
 
 ```
-gymie/
+gymm/
 ├── apps/
 │   ├── api/          # NestJS backend
 │   └── web/          # Next.js frontend
@@ -39,7 +41,7 @@ gymie/
 ```bash
 # 1. Clone and install dependencies
 git clone <repo-url>
-cd gymie
+cd gymm
 pnpm install
 
 # 2. Start infrastructure (MySQL, Redis, Mailpit)
@@ -149,8 +151,8 @@ GitHub Actions workflow (`.github/workflows/ci.yml`) runs on every push/PR:
 
 ```bash
 # Build images
-docker build -t gymie/api:latest ./apps/api
-docker build -t gymie/web:latest ./apps/web
+docker build -t gymm/api:latest ./apps/api
+docker build -t gymm/web:latest ./apps/web
 
 # Run with docker-compose.prod.yml (create based on docker-compose.yml)
 docker-compose -f docker-compose.prod.yml up -d

@@ -178,7 +178,7 @@ importers:
 
   apps/web:
     dependencies:
-      '@gymie/shared':
+      '@gymm/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       '@hookform/resolvers':

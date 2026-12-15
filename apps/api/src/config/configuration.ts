@@ -7,9 +7,9 @@ export default registerAs('app', () => ({
   database: {
     host: process.env.MYSQL_HOST || 'localhost',
     port: parseInt(process.env.MYSQL_PORT || '3306', 10),
-    username: process.env.MYSQL_USER || 'gymie',
-    password: process.env.MYSQL_PASSWORD || 'gymie',
-    name: process.env.MYSQL_DATABASE || 'gymie',
+    username: process.env.MYSQL_USER || 'gymm',
+    password: process.env.MYSQL_PASSWORD || 'gymm',
+    name: process.env.MYSQL_DATABASE || 'gymm',
     url: process.env.DATABASE_URL,
   },
 
@@ -25,8 +25,8 @@ export default registerAs('app', () => ({
     port: parseInt(process.env.MAIL_PORT || '1025', 10),
     user: process.env.MAIL_USER || undefined,
     password: process.env.MAIL_PASSWORD || undefined,
-    from: process.env.MAIL_FROM || 'noreply@gymie.local',
-    fromName: process.env.MAIL_FROM_NAME || 'Gymie',
+    from: process.env.MAIL_FROM || 'noreply@gymm.local',
+    fromName: process.env.MAIL_FROM_NAME || 'Gymm',
   },
 
   jwt: {

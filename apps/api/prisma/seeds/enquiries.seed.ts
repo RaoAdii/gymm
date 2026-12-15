@@ -7,7 +7,7 @@ export async function seedEnquiries(prisma: PrismaClient) {
   // Get staff users for assignment
   const staffUsers = await prisma.user.findMany({
     where: {
-      email: { in: ['staff@gymie.local', 'trainer@gymie.local', 'manager@gymie.local'] },
+      email: { in: ['staff@gymm.local', 'trainer@gymm.local', 'manager@gymm.local'] },
     },
   });
 

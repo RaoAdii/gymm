@@ -12,13 +12,13 @@ COPY apps/api/package.json ./apps/api/
 COPY packages/shared/package.json ./packages/shared/
 
 # Install dependencies
-RUN pnpm install --frozen-lockfile --filter=@gymie/api...
+RUN pnpm install --frozen-lockfile --filter=@gymm/api...
 
 # Copy source
 COPY . .
 
 # Build
-RUN pnpm --filter=@gymie/api build
+RUN pnpm --filter=@gymm/api build
 
 # Production stage
 FROM node:20-alpine AS runner
@@ -36,7 +36,7 @@ COPY apps/api/package.json ./apps/api/
 COPY packages/shared/package.json ./packages/shared/
 
 # Install production dependencies only
-RUN pnpm install --frozen-lockfile --prod --filter=@gymie/api...
+RUN pnpm install --frozen-lockfile --prod --filter=@gymm/api...
 
 # Copy built files
 COPY --from=builder /app/apps/api/dist ./apps/api/dist

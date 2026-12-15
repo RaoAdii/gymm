@@ -7,18 +7,18 @@ export async function seedStaffLeaves(prisma: PrismaClient) {
   // Get staff users
   const staffUsers = await prisma.user.findMany({
     where: {
-      email: { in: ['staff@gymie.local', 'trainer@gymie.local', 'manager@gymie.local'] },
+      email: { in: ['staff@gymm.local', 'trainer@gymm.local', 'manager@gymm.local'] },
     },
   });
 
   const reviewer = await prisma.user.findFirst({
-    where: { email: 'admin@gymie.local' },
+    where: { email: 'admin@gymm.local' },
   });
 
   const leaves = [
     // Staff user leaves
     {
-      staffId: staffUsers.find((u) => u.email === 'staff@gymie.local')!.id,
+      staffId: staffUsers.find((u) => u.email === 'staff@gymm.local')!.id,
       type: 'ANNUAL' as const,
       startDate: new Date('2024-07-20'),
       endDate: new Date('2024-07-26'),
@@ -29,7 +29,7 @@ export async function seedStaffLeaves(prisma: PrismaClient) {
       reviewNote: 'Approved',
     },
     {
-      staffId: staffUsers.find((u) => u.email === 'staff@gymie.local')!.id,
+      staffId: staffUsers.find((u) => u.email === 'staff@gymm.local')!.id,
       type: 'SICK' as const,
       startDate: new Date('2024-08-05'),
       endDate: new Date('2024-08-05'),
@@ -41,7 +41,7 @@ export async function seedStaffLeaves(prisma: PrismaClient) {
     },
     // Trainer leaves
     {
-      staffId: staffUsers.find((u) => u.email === 'trainer@gymie.local')!.id,
+      staffId: staffUsers.find((u) => u.email === 'trainer@gymm.local')!.id,
       type: 'ANNUAL' as const,
       startDate: new Date('2024-08-10'),
       endDate: new Date('2024-08-16'),
@@ -49,7 +49,7 @@ export async function seedStaffLeaves(prisma: PrismaClient) {
       status: 'pending',
     },
     {
-      staffId: staffUsers.find((u) => u.email === 'trainer@gymie.local')!.id,
+      staffId: staffUsers.find((u) => u.email === 'trainer@gymm.local')!.id,
       type: 'CASUAL' as const,
       startDate: new Date('2024-07-15'),
       endDate: new Date('2024-07-15'),
@@ -60,7 +60,7 @@ export async function seedStaffLeaves(prisma: PrismaClient) {
     },
     // Manager leaves
     {
-      staffId: staffUsers.find((u) => u.email === 'manager@gymie.local')!.id,
+      staffId: staffUsers.find((u) => u.email === 'manager@gymm.local')!.id,
       type: 'ANNUAL' as const,
       startDate: new Date('2024-09-01'),
       endDate: new Date('2024-09-10'),
@@ -68,7 +68,7 @@ export async function seedStaffLeaves(prisma: PrismaClient) {
       status: 'pending',
     },
     {
-      staffId: staffUsers.find((u) => u.email === 'manager@gymie.local')!.id,
+      staffId: staffUsers.find((u) => u.email === 'manager@gymm.local')!.id,
       type: 'MATERNITY' as const,
       startDate: new Date('2024-10-01'),
       endDate: new Date('2025-01-01'),
@@ -80,7 +80,7 @@ export async function seedStaffLeaves(prisma: PrismaClient) {
     },
     // Cancelled leave
     {
-      staffId: staffUsers.find((u) => u.email === 'staff@gymie.local')!.id,
+      staffId: staffUsers.find((u) => u.email === 'staff@gymm.local')!.id,
       type: 'SICK' as const,
       startDate: new Date('2024-06-20'),
       endDate: new Date('2024-06-22'),

@@ -12,13 +12,13 @@ COPY apps/web/package.json ./apps/web/
 COPY packages/shared/package.json ./packages/shared/
 
 # Install dependencies
-RUN pnpm install --frozen-lockfile --filter=@gymie/web...
+RUN pnpm install --frozen-lockfile --filter=@gymm/web...
 
 # Copy source
 COPY . .
 
 # Build
-RUN pnpm --filter=@gymie/web build
+RUN pnpm --filter=@gymm/web build
 
 # Production stage
 FROM node:20-alpine AS runner
@@ -36,7 +36,7 @@ COPY apps/web/package.json ./apps/web/
 COPY packages/shared/package.json ./packages/shared/
 
 # Install production dependencies only
-RUN pnpm install --frozen-lockfile --prod --filter=@gymie/web...
+RUN pnpm install --frozen-lockfile --prod --filter=@gymm/web...
 
 # Copy built files
 COPY --from=builder /app/apps/web/.next/standalone ./

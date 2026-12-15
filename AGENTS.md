@@ -3,6 +3,8 @@ Port the Laravel/Filament "Gymmm" gym-management app in `legacy/` to the TypeScr
 Same features, business rules, permissions and API contract. UI may differ visually but must cover every screen and action.
 `legacy/` is the spec. Never modify or delete it. Its Pest tests (`legacy/tests`) are the acceptance spec.
 
+The maintained TypeScript project is branded Gymm and maintained by RaoAdii. Preserve the upstream Gymmm source and its original license and attribution in `legacy/`.
+
 # Target stack (do not substitute; no paid services or paid tiers)
 - Monorepo: pnpm workspaces. `apps/web` (Next.js, Tailwind, shadcn/ui, TanStack Table + Query, React Hook Form + zod, Recharts)
 - `apps/api` (NestJS, Prisma, MySQL 8, Passport JWT, CASL, BullMQ + Redis, @nestjs/swagger, Nodemailer, @react-pdf/renderer)
