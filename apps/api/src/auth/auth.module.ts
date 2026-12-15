@@ -5,8 +5,10 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
+import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { UsersModule } from '../users/users.module';
 import { CaslModule } from '../casl/casl.module';
+import { parseJwtExpirationSeconds } from './jwt-expiration';
 
 @Module({
   imports: [
@@ -14,16 +16,20 @@ import { CaslModule } from '../casl/casl.module';
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({
       imports: [ConfigModule],
-      useFactory: async (configService: ConfigService) => ({
-        secret: configService.get<string>('auth.jwt.secret'),
-        signOptions: { expiresIn: configService.get<string>('auth.jwt.expiresIn') },
+      useFactory: (configService: ConfigService) => ({
+        secret: configService.getOrThrow<string>('app.jwt.secret'),
+        signOptions: {
+          expiresIn: parseJwtExpirationSeconds(
+            configService.getOrThrow<string>('app.jwt.expiresIn')
+          ),
+        },
       }),
       inject: [ConfigService],
     }),
     CaslModule,
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
-  exports: [AuthService, JwtModule],
+  providers: [AuthService, JwtStrategy, JwtAuthGuard],
+  exports: [AuthService, JwtModule, JwtAuthGuard],
 })
 export class AuthModule {}

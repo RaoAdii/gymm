@@ -8,6 +8,8 @@ import { UserResponseDto } from '../users/dto/user-response.dto';
 import { ConfigService } from '@nestjs/config';
 import { Status } from '@prisma/client';
 import { UserWithRelations } from '../users/users.service';
+import { createHash } from 'node:crypto';
+import { parseJwtExpirationSeconds } from './jwt-expiration';
 
 @Injectable()
 export class AuthService {
@@ -21,6 +23,7 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({
       where: { email: dto.email },
       include: {
+        permissions: { include: { permission: true } },
         roles: {
           include: {
             role: {
@@ -48,8 +51,8 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    const tokens = await this.generateTokens(user);
-    await this.saveRefreshToken(Number(user.id), tokens.refreshToken);
+    const tokens = this.generateTokens(user);
+    await this.saveRefreshTokenHash(Number(user.id), tokens.refreshToken);
 
     return {
       ...tokens,
@@ -58,9 +61,23 @@ export class AuthService {
   }
 
   async refresh(refreshToken: string): Promise<AuthResponseDto> {
-    const user = await this.prisma.user.findFirst({
-      where: { refreshToken },
+    let payload: { sub: number };
+    try {
+      payload = await this.jwtService.verifyAsync(refreshToken, {
+        secret: this.configService.getOrThrow<string>('app.jwt.refreshSecret'),
+      });
+    } catch {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
+    if (!Number.isSafeInteger(payload.sub) || payload.sub <= 0) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: BigInt(payload.sub) },
       include: {
+        permissions: { include: { permission: true } },
         roles: {
           include: {
             role: {
@@ -75,7 +92,7 @@ export class AuthService {
       },
     });
 
-    if (!user) {
+    if (!user || user.refreshTokenHash !== this.hashToken(refreshToken)) {
       throw new UnauthorizedException('Invalid refresh token');
     }
 
@@ -83,8 +100,8 @@ export class AuthService {
       throw new UnauthorizedException('User account is inactive');
     }
 
-    const tokens = await this.generateTokens(user);
-    await this.saveRefreshToken(Number(user.id), tokens.refreshToken);
+    const tokens = this.generateTokens(user);
+    await this.saveRefreshTokenHash(Number(user.id), tokens.refreshToken);
 
     return {
       ...tokens,
@@ -92,10 +109,11 @@ export class AuthService {
     };
   }
 
-  async getProfile(userId: number): Promise<AuthResponseDto> {
+  async getProfile(userId: number): Promise<UserResponseDto> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       include: {
+        permissions: { include: { permission: true } },
         roles: {
           include: {
             role: {
@@ -114,49 +132,55 @@ export class AuthService {
       throw new NotFoundException('User not found');
     }
 
-    const tokens = await this.generateTokens(user);
-
-    return {
-      ...tokens,
-      user: this.mapUserToResponse(user),
-    };
+    return this.mapUserToResponse(user);
   }
 
   async logout(userId: number): Promise<void> {
     await this.prisma.user.update({
       where: { id: userId },
-      data: { refreshToken: null },
+      data: { refreshTokenHash: null },
     });
   }
 
-  private async generateTokens(
-    user: UserWithRelations
-  ): Promise<{ accessToken: string; refreshToken: string; expiresIn: number }> {
+  private generateTokens(user: UserWithRelations): {
+    accessToken: string;
+    refreshToken: string;
+    expiresIn: number;
+  } {
     const payload = {
       sub: Number(user.id),
       email: user.email,
       roles: user.roles?.map(r => r.role.name) ?? [],
-      permissions: user.roles?.flatMap(r => r.role.permissions.map(rp => rp.permission.name)) ?? [],
+      permissions: this.permissionNames(user),
     };
 
-    const accessToken = this.jwtService.sign(payload);
+    const expiresIn = parseJwtExpirationSeconds(
+      this.configService.getOrThrow<string>('app.jwt.expiresIn')
+    );
+    const accessToken = this.jwtService.sign(payload, { expiresIn });
     const refreshToken = this.jwtService.sign(payload, {
-      secret: this.configService.get<string>('auth.jwt.refreshSecret'),
-      expiresIn: this.configService.get<string>('auth.jwt.refreshExpiresIn'),
+      secret: this.configService.getOrThrow<string>('app.jwt.refreshSecret'),
+      expiresIn: parseJwtExpirationSeconds(
+        this.configService.getOrThrow<string>('app.jwt.refreshExpiresIn')
+      ),
     });
 
     return {
       accessToken,
       refreshToken,
-      expiresIn: 900, // 15 minutes in seconds
+      expiresIn,
     };
   }
 
-  private async saveRefreshToken(userId: number, refreshToken: string): Promise<void> {
+  private async saveRefreshTokenHash(userId: number, refreshToken: string): Promise<void> {
     await this.prisma.user.update({
       where: { id: userId },
-      data: { refreshToken },
+      data: { refreshTokenHash: this.hashToken(refreshToken) },
     });
+  }
+
+  private hashToken(token: string): string {
+    return createHash('sha256').update(token).digest('hex');
   }
 
   private mapUserToResponse(user: UserWithRelations): UserResponseDto {
@@ -180,8 +204,8 @@ export class AuthService {
           createdAt: r.role.createdAt,
           updatedAt: r.role.updatedAt,
         })) ?? [],
-      permissions:
-        user.roles?.flatMap(r =>
+      permissions: [
+        ...(user.roles?.flatMap(r =>
           r.role.permissions.map(rp => ({
             id: Number(rp.permission.id),
             name: rp.permission.name,
@@ -189,9 +213,28 @@ export class AuthService {
             createdAt: rp.permission.createdAt,
             updatedAt: rp.permission.updatedAt,
           }))
-        ) ?? [],
+        ) ?? []),
+        ...(user.permissions?.map(({ permission }) => ({
+          id: Number(permission.id),
+          name: permission.name,
+          guardName: permission.guardName,
+          createdAt: permission.createdAt,
+          updatedAt: permission.updatedAt,
+        })) ?? []),
+      ].filter(
+        (permission, index, all) => all.findIndex(({ id }) => id === permission.id) === index
+      ),
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
     };
+  }
+
+  private permissionNames(user: UserWithRelations): string[] {
+    return [
+      ...(user.roles?.flatMap(role =>
+        role.role.permissions.map(({ permission }) => permission.name)
+      ) ?? []),
+      ...(user.permissions?.map(({ permission }) => permission.name) ?? []),
+    ].filter((name, index, all) => all.indexOf(name) === index);
   }
 }

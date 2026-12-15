@@ -23,38 +23,46 @@ const prisma = new PrismaClient();
 async function main() {
   console.log('🌱 Starting database seed...');
 
-  // Core auth & world data (run first)
+  // Core auth and world data are required for every installation.
   await seedRolesPermissions(prisma);
   await seedWorld(prisma);
-  await seedUsers(prisma);
 
-  // Business data
-  await seedServices(prisma);
-  await seedPlans(prisma);
-  await seedMembers(prisma);
-  await seedSubscriptions(prisma);
-  await seedInvoices(prisma);
-  await seedInvoiceTransactions(prisma);
-  await seedEnquiries(prisma);
-  await seedFollowUps(prisma);
-  await seedExpenses(prisma);
+  const demoSeedEnabled =
+    process.env.NODE_ENV !== 'production' && process.env.ENABLE_DEMO_LOGIN === 'true';
+  if (demoSeedEnabled) {
+    // Demo accounts and related fixtures are opt-in and must stay out of production.
+    await seedUsers(prisma);
 
-  // Attendance & staff
-  await seedAttendance(prisma);
-  await seedStaffAttendance(prisma);
-  await seedStaffLeaves(prisma);
+    // Business demo data
+    await seedServices(prisma);
+    await seedPlans(prisma);
+    await seedMembers(prisma);
+    await seedSubscriptions(prisma);
+    await seedInvoices(prisma);
+    await seedInvoiceTransactions(prisma);
+    await seedEnquiries(prisma);
+    await seedFollowUps(prisma);
+    await seedExpenses(prisma);
 
-  // Communications
-  await seedCommunicationTemplates(prisma);
+    // Attendance & staff
+    await seedAttendance(prisma);
+    await seedStaffAttendance(prisma);
+    await seedStaffLeaves(prisma);
 
-  // Dashboard demo data
-  await seedDashboardDemo(prisma);
+    // Communications and dashboard demo data
+    await seedCommunicationTemplates(prisma);
+    await seedDashboardDemo(prisma);
+  } else {
+    console.log(
+      '  ⏭️ Demo accounts and sample data skipped because ENABLE_DEMO_LOGIN is not true.'
+    );
+  }
 
   console.log('✅ Database seed completed!');
 }
 
 main()
-  .catch((e) => {
+  .catch(e => {
     console.error('❌ Seed failed:', e);
     process.exit(1);
   })

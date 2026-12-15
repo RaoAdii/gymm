@@ -1,198 +1,211 @@
-# Gymm - Gym Management System
+# Gymm
 
-TypeScript port of the Laravel/Filament "Gymm" application.
+Gymm is a gym management application being built as a TypeScript port of the
+Laravel and Filament Gymie application. It brings member, plan, subscription,
+invoice, staff, attendance, enquiry, and operational workflows into a web app
+with a REST API.
 
-Maintained by RaoAdii. The upstream Laravel source and its original license and attribution are preserved in `legacy/` and `LICENSE`.
+The maintained application lives in `apps/` and `packages/`. The original
+Laravel project is retained in `legacy/` as the behavior and feature reference;
+its source and attribution are preserved. The TypeScript port is maintained by
+[RaoAdii](https://github.com/RaoAdii).
 
-## Tech Stack
+> **Project status:** Active development. Several API modules and web screens
+> are implemented, but full feature parity, browser end-to-end coverage, and a
+> production deployment configuration are still in progress. See
+> [Phase status](#phase-status) before using this for a live gym.
 
-- **Monorepo**: pnpm workspaces
-- **API**: NestJS + Prisma + MySQL 8 + Passport JWT + CASL + BullMQ/Redis + Swagger
-- **Web**: Next.js 14 + Tailwind CSS + shadcn/ui + TanStack Query/Table + React Hook Form + Zod + Recharts
-- **Shared**: Zod schemas, enums, types (country-state-city for world data)
-- **Tests**: Vitest + Supertest (API), Playwright (e2e smoke)
-- **Infra**: Docker Compose (MySQL, Redis, Mailpit), GitHub Actions CI
+## Contents
 
-## Project Structure
+- [Features](#features)
+- [Technology](#technology)
+- [Repository layout](#repository-layout)
+- [Requirements](#requirements)
+- [Run locally](#run-locally)
+- [Environment configuration](#environment-configuration)
+- [Useful commands](#useful-commands)
+- [API](#api)
+- [Checks](#checks)
+- [Phase status](#phase-status)
+- [Deployment](#deployment)
+- [Attribution and license](#attribution-and-license)
 
+## Features
+
+The current TypeScript implementation includes:
+
+- JWT authentication, user and role permissions, and CASL authorization
+- Gym services and plans, members, subscriptions, renewals, and invoices
+- Enquiries and follow-ups, expenses, staff, attendance, and communications
+- Settings and analytics endpoints
+- A Next.js web interface for the implemented workflows
+- Background processing with BullMQ and Redis
+- API reference via Swagger in development
+
+Feature coverage is still in progress. Some modules have API support before
+their web screens and full integration flows are complete.
+
+## Technology
+
+| Area | Stack |
+| --- | --- |
+| Web | Next.js 15, React 18, Tailwind CSS, TanStack Query and Table, React Hook Form, Zod, Recharts |
+| API | NestJS, Prisma, MySQL 8, Passport JWT, CASL, BullMQ, Swagger |
+| Shared code | TypeScript and Zod schemas in `packages/shared` |
+| Local services | Docker Compose, MySQL, Redis, Mailpit |
+| Checks | ESLint, TypeScript, Vitest; Playwright scripts are available for browser tests |
+
+## Repository layout
+
+```text
+apps/
+  api/                 NestJS API and Prisma schema/migrations
+  web/                 Next.js application
+packages/
+  shared/              Shared types and validation schemas
+docs/                  Project documentation and inventory
+legacy/                Original Laravel/Filament reference application
+docker-compose.yml     Local MySQL, Redis, and Mailpit services
 ```
-gymm/
-├── apps/
-│   ├── api/          # NestJS backend
-│   └── web/          # Next.js frontend
-├── packages/
-│   └── shared/       # Shared types, schemas, enums
-├── docs/             # Documentation
-├── docker-compose.yml
-├── docker-compose.ci.yml
-└── package.json      # Root workspace config
-```
 
-## Quick Start
+## Requirements
 
-### Prerequisites
+- Node.js 20 or later
+- pnpm 9
+- Docker with the Compose plugin
 
-- Node.js 20+
-- pnpm 9+
-- Docker & Docker Compose
+## Run locally
 
-### Development Setup
+From the repository root, in PowerShell:
 
-```bash
-# 1. Clone and install dependencies
-git clone <repo-url>
-cd gymm
+```powershell
 pnpm install
 
-# 2. Start infrastructure (MySQL, Redis, Mailpit)
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+if (-not (Test-Path apps/api/.env)) { Copy-Item apps/api/.env.example apps/api/.env }
+if (-not (Test-Path apps/web/.env.local)) { Copy-Item apps/web/.env.example apps/web/.env.local }
+
 pnpm docker:up
-
-# 3. Copy environment files
-cp .env.example .env
-cp apps/api/.env.example apps/api/.env
-cp apps/web/.env.example apps/web/.env.local
-
-# 4. Generate Prisma client & run migrations (Phase 2+)
-# pnpm db:generate
-# pnpm db:migrate
-
-# 5. Start development servers
+pnpm db:generate
+pnpm --filter @gymm/api db:migrate:deploy
+pnpm db:seed
 pnpm dev
 ```
 
-### Access Points
+The API environment file must point `DATABASE_URL` at the MySQL instance
+configured in the root `.env`. The defaults use `localhost` because the API and
+web servers run on the host while Docker Compose runs the supporting services.
 
-| Service | URL |
-|---------|-----|
-| Web App | http://localhost:3000 |
-| API | http://localhost:3001/api |
-| Swagger Docs | http://localhost:3001/api/docs |
-| Mailpit UI | http://localhost:8025 |
-| Health Check | http://localhost:3001/api/health |
+The included migration is intended for a fresh database. If you previously
+initialized the same database with `pnpm db:push`, back it up and baseline its
+migration history before applying migrations. Use `pnpm db:push` for local
+schema iteration only.
 
-### Available Scripts
+When `ENABLE_DEMO_LOGIN=true`, the development seed creates
+`superadmin@gymm.local` with password `password123`. This is for local
+development only. Disable demo login and use strong, unique secrets in any
+shared or production environment.
+
+### Local URLs
+
+| Service | Address |
+| --- | --- |
+| Web app | <http://localhost:3000> |
+| API | <http://localhost:3001/api> |
+| Swagger UI | <http://localhost:3001/api/docs> |
+| API health | <http://localhost:3001/api/v1/health> |
+| Mailpit | <http://localhost:8025> |
+
+## Environment configuration
+
+Start with `.env.example`, `apps/api/.env.example`, and
+`apps/web/.env.example`. Configure the database URL, Redis connection, JWT
+secrets, CORS origin, and mail settings for your environment. The checked-in
+values are development defaults, not production credentials. Keep real secrets
+out of Git.
+
+## Useful commands
+
+| Command | Purpose |
+| --- | --- |
+| `pnpm dev` | Start API and web development servers |
+| `pnpm build` | Build workspace packages |
+| `pnpm typecheck` | Type-check workspace packages |
+| `pnpm lint` | Run workspace lint scripts |
+| `pnpm test` | Run configured unit and integration tests |
+| `pnpm --filter @gymm/web test:e2e` | Run web Playwright tests, when specs and browser setup are available |
+| `pnpm db:generate` | Generate the Prisma client |
+| `pnpm --filter @gymm/api db:migrate:deploy` | Apply committed migrations |
+| `pnpm db:push` | Push the Prisma schema during local development |
+| `pnpm db:seed` | Seed the database |
+| `pnpm db:studio` | Open Prisma Studio |
+| `pnpm docker:up` / `pnpm docker:down` | Start or stop local supporting services |
+| `pnpm docker:logs` | Follow supporting-service logs |
+
+## API
+
+The API is versioned under `/api/v1`. Swagger is available at `/api/docs` while
+enabled. Core routes include:
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/v1/auth/login` | Authenticate and receive tokens |
+| `GET` | `/api/v1/me` | Read the authenticated user |
+| `POST` | `/api/v1/auth/logout` | Log out |
+| `GET` | `/api/v1/health` | Health check |
+
+Resource endpoints use pagination (`page`, `per_page`), sorting (`sort`),
+filtering (`filter[field]`), relation includes (`include`), and soft-delete
+selection (`trashed`) where supported. Consult Swagger for each endpoint's
+current request and response schema.
+
+## Checks
+
+Run the workspace checks before proposing or integrating code changes:
 
 ```bash
-# Root commands
-pnpm dev              # Start both web & api in dev mode
-pnpm build            # Build all packages
-pnpm typecheck        # Type-check all packages
-pnpm lint             # Lint all packages
-pnpm test             # Run all tests
-pnpm format           # Format code with Prettier
-
-# Database (API only)
-pnpm db:generate      # Generate Prisma client
-pnpm db:push          # Push schema to DB (dev)
-pnpm db:migrate       # Run migrations
-pnpm db:seed          # Seed database
-pnpm db:studio        # Open Prisma Studio
-
-# Docker
-pnpm docker:up        # Start infrastructure
-pnpm docker:down      # Stop infrastructure
-pnpm docker:logs      # View logs
-```
-
-## Environment Variables
-
-See `.env.example` for all required variables. Key ones:
-
-| Variable | Description |
-|----------|-------------|
-| `DATABASE_URL` | MySQL connection string for Prisma |
-| `JWT_SECRET` | Secret for access tokens (min 32 chars) |
-| `JWT_REFRESH_SECRET` | Secret for refresh tokens (min 32 chars) |
-| `MAIL_HOST/PORT` | SMTP settings (Mailpit for dev) |
-| `REDIS_HOST/PORT` | Redis for BullMQ queues |
-| `CORS_ORIGIN` | Allowed origin for web app |
-
-## API Documentation
-
-When running locally, Swagger UI is available at `/api/docs`.
-
-Key endpoints:
-- `POST /api/v1/auth/login` - Login
-- `GET /api/v1/me` - Current user
-- `POST /api/v1/auth/logout` - Logout
-- `GET /api/v1/health` - Health check
-
-All API endpoints follow standard REST conventions with:
-- Pagination: `page`, `per_page`
-- Sorting: `sort=field:asc,field2:desc`
-- Filtering: `filter[field]=value`, `filter[field][from]=date`, `filter[field][to]=date`
-- Trashed: `trashed=with|only|without`
-- Includes: `include=relation1,relation2`
-
-## Testing
-
-```bash
-# Unit & integration tests
+pnpm typecheck
+pnpm lint
 pnpm test
-
-# Watch mode
-pnpm test:watch
-
-# E2E tests (Playwright)
-pnpm test:e2e
+pnpm build
 ```
 
-## CI/CD
+The web package defines Playwright commands, but browser smoke coverage is not
+complete. A successful unit or build check does not establish full feature
+parity or production readiness.
 
-GitHub Actions workflow (`.github/workflows/ci.yml`) runs on every push/PR:
-1. Lint & Typecheck
-2. Tests (with MySQL, Redis, Mailpit services)
-3. Build all packages
-4. Docker build (main branch only)
+## Phase status
+
+| Area | Current state |
+| --- | --- |
+| Monorepo, local infrastructure, and CI | Implemented; production deployment setup remains |
+| Database schema, migration, and seed | Implemented; intended for a fresh database |
+| Authentication, users, and permissions | API implemented; full administrative UI and integration remain |
+| Services, plans, members, and subscriptions | API and core screens implemented; remaining views and end-to-end coverage remain |
+| Invoices, enquiries, and follow-ups | API implemented; management UI and integration coverage remain |
+| Settings, analytics, expenses, attendance, staff, and communications | API work is present; web feature parity remains in progress |
+| Browser end-to-end and production deployment | Not complete |
+
+`legacy/` and its tests remain the reference for behavior and acceptance
+criteria. Keep `docs/inventory.md` current as additional legacy behavior is
+ported.
 
 ## Deployment
 
-### Production Docker Images
+The repository includes Dockerfiles for the API and web app and a Compose file
+for local development dependencies. A production deployment requires an
+environment-specific configuration for the application, managed or secured
+database and Redis, secret storage, TLS, backups, monitoring, and mail delivery.
+No production Compose configuration or deployment workflow is currently
+provided; review and validate those pieces for your infrastructure before
+deploying.
 
-```bash
-# Build images
-docker build -t gymm/api:latest ./apps/api
-docker build -t gymm/web:latest ./apps/web
+## Attribution and license
 
-# Run with docker-compose.prod.yml (create based on docker-compose.yml)
-docker-compose -f docker-compose.prod.yml up -d
-```
-
-### Environment-Specific Configs
-
-- **Development**: `docker-compose.yml` + `.env`
-- **CI**: `docker-compose.ci.yml` + GitHub Actions env
-- **Production**: Create `docker-compose.prod.yml` with:
-  - External managed MySQL/Redis
-  - Proper secrets management
-  - Reverse proxy (nginx/Traefik)
-  - SSL certificates
-  - Health checks & restart policies
-
-## Phase Progress
-
-| Phase | Status | Description |
-|-------|--------|-------------|
-| 0 | ✅ | Inventory - `docs/inventory.md` |
-| 1 | 🔄 | Scaffold monorepo, Docker, CI, health endpoint |
-| 2 | ⏳ | Prisma schema + migrations + seeds |
-| 3 | ⏳ | Auth, Users, Roles/Permissions (CASL) |
-| 4 | ⏳ | Services & Plans |
-| 5 | ⏳ | Members |
-| 6 | ⏳ | Subscriptions + BullMQ job |
-| 7 | ⏳ | Invoices & Payments + PDF |
-| 8 | ⏳ | Enquiries & Follow-ups |
-| 9 | ⏳ | Settings & Analytics |
-| 10 | ⏳ | Remaining modules |
-| 11 | ⏳ | Hardening & production readiness |
-
-## Contributing
-
-1. Follow the phase order strictly
-2. Run `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build` before committing
-3. Commit message format: `feat(<module>): <description>`
-4. Update `docs/inventory.md` if discovering new legacy features
-
-## License
-
-MIT
+The TypeScript port is maintained by Aditya ([RaoAdii](https://github.com/RaoAdii))
+and is licensed under the MIT License in the repository-root `LICENSE`. The
+`legacy/` directory contains the upstream Gymie Laravel application from
+[LUBUS](https://github.com/lubusIN/gymie); its MIT license and copyright notice
+are preserved in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Keep the
+applicable license and copyright notice with each part when redistributing this
+combined repository.

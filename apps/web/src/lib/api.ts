@@ -70,18 +70,18 @@ api.interceptors.response.use(
 
         const response = await axios.post(
           `${API_URL}/api/v1/auth/refresh`,
-          { refresh_token: refreshToken },
+          { refreshToken },
           { withCredentials: true }
         );
 
-        const { access_token, refresh_token } = response.data;
-        localStorage.setItem('access_token', access_token);
-        localStorage.setItem('refresh_token', refresh_token);
+        const { accessToken, refreshToken: rotatedRefreshToken } = response.data;
+        localStorage.setItem('access_token', accessToken);
+        localStorage.setItem('refresh_token', rotatedRefreshToken);
 
         if (originalRequest.headers) {
-          originalRequest.headers.Authorization = `Bearer ${access_token}`;
+          originalRequest.headers.Authorization = `Bearer ${accessToken}`;
         }
-        processQueue(null, access_token);
+        processQueue(null, accessToken);
         return api(originalRequest);
       } catch (err) {
         processQueue(err as AxiosError, null);

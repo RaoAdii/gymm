@@ -2,6 +2,7 @@
 FROM node:20-alpine AS builder
 
 WORKDIR /app
+RUN apk add --no-cache openssl
 
 # Install pnpm
 RUN corepack enable && corepack prepare pnpm@9.4.0 --activate
@@ -16,6 +17,9 @@ RUN pnpm install --frozen-lockfile --filter=@gymm/web...
 
 # Copy source
 COPY . .
+
+# Build the shared workspace package copied into the runtime image.
+RUN pnpm --filter=@gymm/shared build
 
 # Build
 RUN pnpm --filter=@gymm/web build
@@ -41,7 +45,6 @@ RUN pnpm install --frozen-lockfile --prod --filter=@gymm/web...
 # Copy built files
 COPY --from=builder /app/apps/web/.next/standalone ./
 COPY --from=builder /app/apps/web/.next/static ./apps/web/.next/static
-COPY --from=builder /app/apps/web/public ./apps/web/public
 COPY --from=builder /app/packages/shared/dist ./packages/shared/dist
 
 # Create non-root user

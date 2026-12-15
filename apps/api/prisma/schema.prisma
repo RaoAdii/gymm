@@ -26,6 +26,7 @@ enum SubscriptionStatus {
   EXPIRING
   EXPIRED
   RENEWED
+  CANCELLED
 }
 
 enum InvoiceStatus {
@@ -130,6 +131,7 @@ model User {
   pincode           Int?
   joiningDate       DateTime?    @db.Date
   rememberToken     String?      @db.VarChar(100)
+  refreshTokenHash  String?      @db.Char(64)
   createdAt         DateTime     @default(now()) @db.Timestamp(0)
   updatedAt         DateTime     @updatedAt @db.Timestamp(0)
   deletedAt         DateTime?    @db.Timestamp(0)

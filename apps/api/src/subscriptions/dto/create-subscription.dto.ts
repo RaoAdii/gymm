@@ -1,5 +1,6 @@
-import { IsInt, IsDateString, IsOptional, IsBoolean, Min } from 'class-validator';
+import { IsInt, IsDateString, IsOptional, IsBoolean, IsEnum, Min } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { SubscriptionStatus } from '@prisma/client';
 
 export class CreateSubscriptionDto {
   @ApiProperty({ example: 1, description: 'Member ID' })
@@ -27,8 +28,9 @@ export class CreateSubscriptionDto {
 
   @ApiPropertyOptional({
     example: 'UPCOMING',
-    enum: ['UPCOMING', 'ONGOING', 'EXPIRING', 'EXPIRED', 'RENEWED', 'CANCELLED'],
+    enum: SubscriptionStatus,
   })
   @IsOptional()
-  status?: string;
+  @IsEnum(SubscriptionStatus)
+  status?: SubscriptionStatus;
 }

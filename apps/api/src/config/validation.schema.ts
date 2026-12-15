@@ -3,6 +3,7 @@ import * as Joi from 'joi';
 export const validationSchema = Joi.object({
   NODE_ENV: Joi.string().valid('development', 'production', 'test').default('development'),
   PORT: Joi.number().port().default(3001),
+  APP_TIMEZONE: Joi.string().default('UTC'),
 
   // Database
   MYSQL_HOST: Joi.string().hostname().default('localhost'),
@@ -44,5 +45,5 @@ export const validationSchema = Joi.object({
 
   // Feature Flags
   ENABLE_SWAGGER: Joi.boolean().default(true),
-  ENABLE_DEMO_LOGIN: Joi.boolean().default(true),
+  ENABLE_DEMO_LOGIN: Joi.boolean().default(false),
 });

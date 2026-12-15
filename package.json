@@ -2,7 +2,9 @@
   "name": "gymm",
   "version": "0.0.0",
   "private": true,
-  "description": "Gym management system - TypeScript port of Gymmm",
+  "description": "Gymm gym management system - TypeScript port of Gymie",
+  "author": "Aditya (RaoAdii)",
+  "license": "MIT",
   "scripts": {
     "dev": "pnpm --recursive --parallel --filter @gymm/api --filter @gymm/web run dev",
     "build": "pnpm -r run build",
@@ -18,7 +20,7 @@
     "docker:down": "docker-compose down",
     "docker:logs": "docker-compose logs -f",
     "format": "prettier --write \"**/*.{ts,tsx,json,md,yml,yaml}\"",
-    "prepare": "husky install"
+    "prepare": "node -e \"if (process.env.NODE_ENV !== 'production') require('node:child_process').execSync('husky install', {stdio:'inherit'})\""
   },
   "devDependencies": {
     "@types/node": "^20.12.0",
@@ -33,6 +35,18 @@
   },
   "engines": {
     "node": ">=20.0.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "body-parser": "1.20.9",
+      "@nestjs/cli>glob": "14.0.6",
+      "js-yaml": "4.3.2",
+      "lodash": "4.18.0",
+      "multer": "2.5.0",
+      "postcss": "8.5.23",
+      "qs": "6.16.1",
+      "vite": "6.4.5"
+    }
   },
   "packageManager": "pnpm@9.4.0",
   "dependencies": {

@@ -1,23 +1,22 @@
-import { Controller, Post, Get, Body, HttpCode, HttpStatus, UseGuards } from '@nestjs/common';
+import { Controller, Post, Get, Body, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiBody } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RefreshDto } from './dto/refresh.dto';
 import { AuthResponseDto } from './dto/auth-response.dto';
-import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { Public } from './decorators/public.decorator';
 import { CurrentUser } from './decorators/current-user.decorator';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import { UserWithRelations } from '../users/users.service';
+import { UserResponseDto } from '../users/dto/user-response.dto';
 
 @ApiTags('auth')
-@Controller('auth')
+@Controller()
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  @Post('login')
+  @Post('auth/login')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } }) // 10 requests per minute
   @Public()
   @ApiOperation({ summary: 'User login' })
@@ -26,7 +25,7 @@ export class AuthController {
     return this.authService.login(dto);
   }
 
-  @Post('refresh')
+  @Post('auth/refresh')
   @HttpCode(HttpStatus.OK)
   @Public()
   @ApiOperation({ summary: 'Refresh access token' })
@@ -36,15 +35,13 @@ export class AuthController {
   }
 
   @Get('me')
-  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get current user profile' })
-  async me(@CurrentUser() user: UserWithRelations): Promise<AuthResponseDto> {
+  async me(@CurrentUser() user: UserWithRelations): Promise<UserResponseDto> {
     return this.authService.getProfile(Number(user.id));
   }
 
-  @Post('logout')
-  @UseGuards(JwtAuthGuard)
+  @Post('auth/logout')
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'User logout' })

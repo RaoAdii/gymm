@@ -4,33 +4,96 @@ import {
   ForbiddenException,
   ConflictException,
   Logger,
+  BadRequestException,
 } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateSubscriptionDto } from './dto/create-subscription.dto';
 import { UpdateSubscriptionDto } from './dto/update-subscription.dto';
 import { RenewSubscriptionDto } from './dto/renew-subscription.dto';
-import { Prisma, SubscriptionStatus } from '@prisma/client';
+import {
+  Member as PrismaMember,
+  Plan as PrismaPlan,
+  Prisma,
+  Subscription as PrismaSubscription,
+  SubscriptionStatus,
+} from '@prisma/client';
 import { Queue } from 'bullmq';
 import { InvoicesService } from '../invoices/invoices.service';
-import { MemberWithRelations } from '../members/members.service';
-import { PlanWithRelations } from '../plans/plans.service';
+import { SettingsService } from '../settings/settings.service';
+
+type SettingsRecord = Record<string, unknown>;
+
+function isRecord(value: unknown): value is SettingsRecord {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function localDateString(date: Date, timezone: string): string {
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: timezone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(date);
+    const part = (type: string) => parts.find(item => item.type === type)?.value;
+    return `${part('year')}-${part('month')}-${part('day')}`;
+  } catch {
+    return date.toISOString().slice(0, 10);
+  }
+}
+
+function dateOnly(value: Date | string, timezone: string): string {
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) throw new BadRequestException('Invalid subscription date');
+    return value.toISOString().slice(0, 10);
+  }
+
+  const date = value.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    const parsed = new Date(`${date}T00:00:00.000Z`);
+    if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
+      throw new BadRequestException('Invalid subscription date');
+    }
+    return date;
+  }
+
+  const parsed = new Date(date);
+  if (Number.isNaN(parsed.getTime())) throw new BadRequestException('Invalid subscription date');
+  return localDateString(parsed, timezone);
+}
+
+function addDays(date: string, days: number): string {
+  const result = new Date(`${date}T00:00:00.000Z`);
+  result.setUTCDate(result.getUTCDate() + days);
+  return result.toISOString().slice(0, 10);
+}
+
+function safeAmount(value: unknown): number {
+  const amount = Number(value ?? 0);
+  return Number.isFinite(amount) ? amount : 0;
+}
+
+type SubscriptionRecord = PrismaSubscription & {
+  member?: PrismaMember | null;
+  plan?: PrismaPlan | null;
+};
 
 export interface SimpleMember {
   id: number;
-  code: string;
-  firstName: string;
-  lastName: string;
+  code: string | null;
+  firstName: string | null;
+  lastName: string | null;
   email: string | null;
   phone: string | null;
 }
 
 export interface SimplePlan {
   id: number;
-  name: string;
+  name: string | null;
   code: string | null;
   amount: number;
-  days: number;
+  days: number | null;
 }
 
 export interface SubscriptionWithRelations {
@@ -48,18 +111,18 @@ export interface SubscriptionWithRelations {
   deletedAt: Date | null;
   member?: {
     id: number;
-    code: string;
-    firstName: string;
-    lastName: string;
+    code: string | null;
+    firstName: string | null;
+    lastName: string | null;
     email: string | null;
     phone: string | null;
   };
   plan?: {
     id: number;
-    name: string;
+    name: string | null;
     code: string | null;
     amount: number;
-    days: number;
+    days: number | null;
   };
   invoices?: Record<string, unknown>[];
 }
@@ -89,12 +152,13 @@ export class SubscriptionsService {
     private prisma: PrismaService,
     private invoiceService: InvoicesService,
     @InjectQueue('subscriptions') private subscriptionsQueue: Queue,
+    private readonly settingsService: SettingsService
   ) {}
 
   async create(dto: CreateSubscriptionDto, _userId: number): Promise<SubscriptionWithRelations> {
     // Verify member exists
     const member = await this.prisma.member.findUnique({
-      where: { id: dto.memberId },
+      where: { id: BigInt(dto.memberId) },
     });
     if (!member) {
       throw new NotFoundException(`Member with ID ${dto.memberId} not found`);
@@ -102,7 +166,7 @@ export class SubscriptionsService {
 
     // Verify plan exists
     const plan = await this.prisma.plan.findUnique({
-      where: { id: dto.planId },
+      where: { id: BigInt(dto.planId) },
     });
     if (!plan) {
       throw new NotFoundException(`Plan with ID ${dto.planId} not found`);
@@ -114,7 +178,7 @@ export class SubscriptionsService {
     // Check for existing active subscription for this member
     const existingSubscription = await this.prisma.subscription.findFirst({
       where: {
-        memberId: dto.memberId,
+        memberId: BigInt(dto.memberId),
         status: { in: ['ONGOING', 'EXPIRING', 'UPCOMING'] },
         deletedAt: null,
       },
@@ -122,7 +186,7 @@ export class SubscriptionsService {
 
     if (existingSubscription) {
       throw new ConflictException(
-        `Member already has an active subscription (ID: ${existingSubscription.id})`,
+        `Member already has an active subscription (ID: ${existingSubscription.id})`
       );
     }
 
@@ -145,11 +209,11 @@ export class SubscriptionsService {
 
     const subscription = await this.prisma.subscription.create({
       data: {
-        memberId: dto.memberId,
-        planId: dto.planId,
+        memberId: BigInt(dto.memberId),
+        planId: BigInt(dto.planId),
         startDate: startDate,
         endDate: endDate,
-        status: (dto.status as SubscriptionStatus) ?? status,
+        status: dto.status ?? status,
         autoRenew: dto.autoRenew ?? false,
         subscriptionFee: subscriptionFee,
       },
@@ -157,9 +221,9 @@ export class SubscriptionsService {
     });
 
     // Generate invoice for the subscription
-    await this.generateInvoiceForSubscription(subscription);
+    await this.invoiceService.create({ subscriptionId: Number(subscription.id) });
 
-    return this.mapSubscription(subscription as any);
+    return this.mapSubscription(subscription);
   }
 
   async findAll(params: {
@@ -181,7 +245,7 @@ export class SubscriptionsService {
       filter = {},
     } = params;
 
-    const where: any = {};
+    const where: Prisma.SubscriptionWhereInput = {};
 
     if (trashed === 'without') {
       where.deletedAt = null;
@@ -201,9 +265,26 @@ export class SubscriptionsService {
     }
 
     // Filters
-    if (filter.memberId) where.memberId = parseInt(filter.memberId, 10);
-    if (filter.planId) where.planId = parseInt(filter.planId, 10);
-    if (filter.status) where.status = filter.status;
+    if (filter.memberId) {
+      const memberId = Number(filter.memberId);
+      if (!Number.isSafeInteger(memberId) || memberId < 1) {
+        throw new BadRequestException('filter[memberId] must be a positive integer');
+      }
+      where.memberId = BigInt(memberId);
+    }
+    if (filter.planId) {
+      const planId = Number(filter.planId);
+      if (!Number.isSafeInteger(planId) || planId < 1) {
+        throw new BadRequestException('filter[planId] must be a positive integer');
+      }
+      where.planId = BigInt(planId);
+    }
+    if (filter.status) {
+      if (!Object.values(SubscriptionStatus).includes(filter.status as SubscriptionStatus)) {
+        throw new BadRequestException('filter[status] is invalid');
+      }
+      where.status = filter.status as SubscriptionStatus;
+    }
     if (filter.autoRenew !== undefined) where.autoRenew = filter.autoRenew === 'true';
     if (filter.startDate) {
       where.startDate = {};
@@ -222,7 +303,7 @@ export class SubscriptionsService {
     }
 
     // Include relations
-    const includeRelations: any = {};
+    const includeRelations: Prisma.SubscriptionInclude = {};
     if (include?.includes('member')) {
       includeRelations.member = true;
     }
@@ -234,11 +315,26 @@ export class SubscriptionsService {
     }
 
     // Sorting
-    const orderBy: any[] = [];
-    sort.split(',').forEach((s) => {
+    const orderBy: Prisma.SubscriptionOrderByWithRelationInput[] = [];
+    sort.split(',').forEach(s => {
       const [field, direction] = s.split(':');
-      if (field && ['startDate', 'endDate', 'status', 'createdAt', 'updatedAt'].includes(field)) {
-        orderBy.push({ [field]: direction === 'desc' ? 'desc' : 'asc' });
+      const sortOrder = direction === 'desc' ? 'desc' : 'asc';
+      switch (field) {
+        case 'startDate':
+          orderBy.push({ startDate: sortOrder });
+          break;
+        case 'endDate':
+          orderBy.push({ endDate: sortOrder });
+          break;
+        case 'status':
+          orderBy.push({ status: sortOrder });
+          break;
+        case 'createdAt':
+          orderBy.push({ createdAt: sortOrder });
+          break;
+        case 'updatedAt':
+          orderBy.push({ updatedAt: sortOrder });
+          break;
       }
     });
 
@@ -254,7 +350,7 @@ export class SubscriptionsService {
     ]);
 
     return {
-      data: data.map((s: any) => this.mapSubscription(s)),
+      data: data.map(subscription => this.mapSubscription(subscription)),
       meta: {
         total,
         page,
@@ -265,7 +361,7 @@ export class SubscriptionsService {
   }
 
   async findOne(id: number, trashed = 'without'): Promise<SubscriptionWithRelations> {
-    const where: any = { id };
+    const where: Prisma.SubscriptionWhereInput = { id: BigInt(id) };
     if (trashed === 'without') where.deletedAt = null;
     else if (trashed === 'only') where.deletedAt = { not: null };
 
@@ -278,7 +374,7 @@ export class SubscriptionsService {
       throw new NotFoundException(`Subscription with ID ${id} not found`);
     }
 
-    return this.mapSubscription(findResult as any);
+    return this.mapSubscription(findResult);
   }
 
   async update(id: number, dto: UpdateSubscriptionDto): Promise<SubscriptionWithRelations> {
@@ -287,7 +383,7 @@ export class SubscriptionsService {
     // Verify member exists if changing
     if (dto.memberId) {
       const member = await this.prisma.member.findUnique({
-        where: { id: dto.memberId },
+        where: { id: BigInt(dto.memberId) },
       });
       if (!member) {
         throw new NotFoundException(`Member with ID ${dto.memberId} not found`);
@@ -297,41 +393,50 @@ export class SubscriptionsService {
     // Verify plan exists if changing
     if (dto.planId) {
       const plan = await this.prisma.plan.findUnique({
-        where: { id: dto.planId },
+        where: { id: BigInt(dto.planId) },
       });
       if (!plan) {
         throw new NotFoundException(`Plan with ID ${dto.planId} not found`);
       }
     }
 
+    const data: Prisma.SubscriptionUpdateInput = {
+      ...(dto.memberId === undefined ? {} : { member: { connect: { id: BigInt(dto.memberId) } } }),
+      ...(dto.planId === undefined ? {} : { plan: { connect: { id: BigInt(dto.planId) } } }),
+      ...(dto.startDate === undefined ? {} : { startDate: new Date(dto.startDate) }),
+      ...(dto.endDate === undefined ? {} : { endDate: new Date(dto.endDate) }),
+      ...(dto.autoRenew === undefined ? {} : { autoRenew: dto.autoRenew }),
+      ...(dto.status === undefined ? {} : { status: dto.status }),
+    };
+
     const subscription = await this.prisma.subscription.update({
-      where: { id },
-      data: dto,
+      where: { id: BigInt(id) },
+      data,
       include: { member: true, plan: true },
     });
 
-    return this.mapSubscription(subscription as any);
+    return this.mapSubscription(subscription);
   }
 
   async softDelete(id: number): Promise<SubscriptionWithRelations> {
     await this.findOne(id);
     const subscription = await this.prisma.subscription.update({
-      where: { id },
+      where: { id: BigInt(id) },
       data: { deletedAt: new Date() },
     });
-    return this.mapSubscription(subscription as any);
+    return this.mapSubscription(subscription);
   }
 
   async restore(id: number): Promise<SubscriptionWithRelations> {
-    const subscription = await this.prisma.subscription.findUnique({ where: { id } });
+    const subscription = await this.prisma.subscription.findUnique({ where: { id: BigInt(id) } });
     if (!subscription || !subscription.deletedAt) {
       throw new NotFoundException(`Subscription with ID ${id} not found or not deleted`);
     }
     const restored = await this.prisma.subscription.update({
-      where: { id },
+      where: { id: BigInt(id) },
       data: { deletedAt: null },
     });
-    return this.mapSubscription(restored as any);
+    return this.mapSubscription(restored);
   }
 
   async forceDelete(id: number): Promise<void> {
@@ -342,66 +447,195 @@ export class SubscriptionsService {
 
     // Deletion protection: Cannot force delete if invoices exist
     const invoicesCount = await this.prisma.invoice.count({
-      where: { subscriptionId: id },
-    );
+      where: { subscriptionId: BigInt(id) },
+    });
 
     if (invoicesCount > 0) {
       throw new ForbiddenException(
-        `Cannot force delete subscription with ${invoicesCount} existing invoice(s)`,
+        `Cannot force delete subscription with ${invoicesCount} existing invoice(s)`
       );
     }
 
-    await this.prisma.subscription.delete({ where: { id } });
+    await this.prisma.subscription.delete({ where: { id: BigInt(id) } });
   }
 
-  async renew(id: number, dto: RenewSubscriptionDto): Promise<SubscriptionWithRelations> {
-    const subscription = await this.findOne(id);
+  async renew(
+    id: number,
+    dto: RenewSubscriptionDto
+  ): Promise<{ subscription: SubscriptionWithRelations; invoice: Record<string, unknown> }> {
+    const settings = await this.settingsService.get();
+    const timezone = this.configuredTimezone(settings);
+    const today = localDateString(new Date(), timezone);
+    const expiringDays = this.configuredExpiringDays(settings);
+    const invoiceData = dto.invoice ?? ({} as NonNullable<RenewSubscriptionDto['invoice']>);
 
-    if (subscription.status === 'RENEWED') {
-      throw new ConflictException('Subscription already renewed');
-    }
+    const result = await this.prisma.$transaction(async tx => {
+      const subscription = await tx.subscription.findFirst({
+        where: { id: BigInt(id), deletedAt: null },
+      });
+      if (!subscription) throw new NotFoundException(`Subscription with ID ${id} not found`);
 
-    // Create new subscription
-    const newStartDate = new Date(subscription.endDate);
-    newStartDate.setDate(newStartDate.getDate() + 1);
+      const hasRenewal = await tx.subscription.findFirst({
+        where: { renewedFromSubscriptionId: subscription.id, deletedAt: null },
+        select: { id: true },
+      });
+      if (hasRenewal) throw new ConflictException('Subscription already renewed');
 
-    const plan = await this.prisma.plan.findUnique({
-      where: { id: subscription.planId },
+      const oldStartDate = dateOnly(subscription.startDate, timezone);
+      const oldEndDate = dateOnly(subscription.endDate, timezone);
+      const eligibleStatuses: SubscriptionStatus[] = [
+        SubscriptionStatus.ONGOING,
+        SubscriptionStatus.EXPIRING,
+        SubscriptionStatus.EXPIRED,
+      ];
+      const eligible =
+        eligibleStatuses.includes(subscription.status) &&
+        oldStartDate <= today &&
+        oldEndDate <= addDays(today, expiringDays);
+      if (!eligible) {
+        throw new ConflictException('Subscription is not eligible for renewal');
+      }
+
+      const tomorrow = addDays(today, 1);
+      const futureSubscription = await tx.subscription.findFirst({
+        where: {
+          memberId: subscription.memberId,
+          deletedAt: null,
+          startDate: { gte: new Date(`${tomorrow}T00:00:00.000Z`) },
+        },
+        select: { id: true },
+      });
+      if (futureSubscription) {
+        throw new ConflictException('Member already has a future subscription');
+      }
+
+      const plan = await tx.plan.findFirst({
+        where: { id: BigInt(dto.planId), deletedAt: null },
+      });
+      if (!plan) throw new NotFoundException(`Plan with ID ${dto.planId} not found`);
+
+      const startDate = dateOnly(dto.startDate, timezone);
+      const endDate = dto.endDate
+        ? dateOnly(dto.endDate, timezone)
+        : plan.days
+          ? addDays(startDate, plan.days)
+          : today;
+      if (startDate <= oldEndDate || endDate < startDate) {
+        throw new BadRequestException('Renewal dates are invalid');
+      }
+
+      const newSubscription = await tx.subscription.create({
+        data: {
+          memberId: subscription.memberId,
+          planId: plan.id,
+          startDate: new Date(`${startDate}T00:00:00.000Z`),
+          endDate: new Date(`${endDate}T00:00:00.000Z`),
+          status: startDate > today ? SubscriptionStatus.UPCOMING : SubscriptionStatus.ONGOING,
+          autoRenew: dto.autoRenew ?? subscription.autoRenew,
+          subscriptionFee: Number(plan.amount ?? 0),
+          renewedFromSubscriptionId: subscription.id,
+        },
+      });
+
+      if (oldEndDate < today) {
+        await tx.subscription.update({
+          where: { id: subscription.id },
+          data: { status: SubscriptionStatus.RENEWED },
+        });
+      }
+
+      const fee = Math.max(Math.round(safeAmount(plan.amount)), 0);
+      const discountPercent = Math.min(
+        Math.max(Math.trunc(safeAmount(invoiceData.discount)), 0),
+        100
+      );
+      let discountAmount = Math.min(Math.max(safeAmount(invoiceData.discountAmount), 0), fee);
+      if (discountPercent > 0 && discountAmount <= 0) {
+        discountAmount = Math.round(((fee * discountPercent) / 100) * 100) / 100;
+      }
+
+      const paymentMethod =
+        typeof invoiceData.paymentMethod === 'string'
+          ? invoiceData.paymentMethod.trim() || null
+          : null;
+      const isOnline = ['online', 'stripe'].includes((paymentMethod ?? '').toLowerCase());
+      const taxSettings = isRecord(settings.charges) ? settings.charges.taxes : undefined;
+      const taxRate = Math.max(safeAmount(taxSettings), 0);
+      const tax = Math.round((fee * taxRate) / 100);
+      discountAmount = Math.round(Math.min(Math.max(discountAmount, 0), fee));
+      const totalAmount = Math.max(fee + tax - discountAmount, 0);
+      const paidAmount = isOnline
+        ? 0
+        : Math.min(Math.max(Math.round(safeAmount(invoiceData.paidAmount)), 0), totalAmount);
+      const invoiceDate = dateOnly(invoiceData.date ?? startDate, timezone);
+      const dueDate = dateOnly(invoiceData.dueDate ?? invoiceDate, timezone);
+      const number =
+        typeof invoiceData.number === 'string' && invoiceData.number.trim()
+          ? invoiceData.number.trim()
+          : await this.nextInvoiceNumber(tx, invoiceDate);
+
+      const invoice = await tx.invoice.create({
+        data: {
+          number,
+          subscriptionId: newSubscription.id,
+          memberId: subscription.memberId,
+          date: new Date(`${invoiceDate}T00:00:00.000Z`),
+          dueDate: new Date(`${dueDate}T00:00:00.000Z`),
+          paymentMethod,
+          discount: discountPercent || null,
+          discountAmount: discountAmount || null,
+          discountNote: invoiceData.discountNote ?? null,
+          paidAmount,
+          subscriptionFee: fee,
+          tax,
+          totalAmount,
+          dueAmount: Math.max(totalAmount - paidAmount, 0),
+          status: 'ISSUED',
+          issuedAt: new Date(),
+        },
+      });
+
+      return { subscription: newSubscription, invoice };
     });
 
-    const newEndDate = new Date(newStartDate);
-    newEndDate.setDate(newEndDate.getDate() + (plan?.days || 30));
-
-    const newSubscription = await this.prisma.subscription.create({
-      data: {
-        memberId: subscription.memberId,
-        planId: subscription.planId,
-        startDate: subscription.endDate,
-        endDate: newEndDate,
-        status: 'ONGOING',
-        autoRenew: dto.autoRenew ?? subscription.autoRenew,
-        subscriptionFee: subscription.subscriptionFee,
-        renewedFromSubscriptionId: subscription.id,
-      },
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { id: result.subscription.id },
       include: { member: true, plan: true },
     });
+    if (!subscription) throw new NotFoundException(`Subscription with ID ${id} not found`);
 
-    // Update old subscription status
-    const updateResult = await this.prisma.subscription.update({
-      where: { id: subscription.id },
-      data: { status: 'RENEWED' },
-    });
-
-    // Generate invoice for new subscription
-    await this.generateInvoiceForSubscription(newSubscription);
-
-    return this.mapSubscription(newSubscription as any);
+    return {
+      subscription: this.mapSubscription(subscription),
+      invoice: {
+        ...result.invoice,
+        id: Number(result.invoice.id),
+        subscriptionId: Number(result.invoice.subscriptionId),
+        memberId: Number(result.invoice.memberId),
+        discount: result.invoice.discount === null ? null : Number(result.invoice.discount),
+        tax: result.invoice.tax === null ? null : Number(result.invoice.tax),
+        discountAmount:
+          result.invoice.discountAmount === null ? null : Number(result.invoice.discountAmount),
+        paidAmount: Number(result.invoice.paidAmount),
+        totalAmount: Number(result.invoice.totalAmount),
+        dueAmount: Number(result.invoice.dueAmount),
+        subscriptionFee: Number(result.invoice.subscriptionFee),
+      },
+    };
   }
 
-  async generateInvoiceForSubscription(subscription: { id: number }): Promise<void> {
-    // This will be implemented when invoices module is created
-    this.logger.log(`Generating invoice for subscription ${subscription.id}`);
-    // Placeholder - will be implemented in invoices module
+  private async nextInvoiceNumber(
+    tx: Prisma.TransactionClient,
+    invoiceDate: string
+  ): Promise<string> {
+    const prefix = `INV-${invoiceDate.slice(0, 4)}${invoiceDate.slice(5, 7)}-`;
+    const previous = await tx.invoice.findFirst({
+      where: { number: { startsWith: prefix } },
+      orderBy: { number: 'desc' },
+      select: { number: true },
+    });
+    const match = previous?.number.match(/-(\d+)$/);
+    const next = match ? Number(match[1]) + 1 : 1;
+    return `${prefix}${String(next).padStart(4, '0')}`;
   }
 
   // ==========================================
@@ -414,32 +648,69 @@ export class SubscriptionsService {
     let errors = 0;
 
     try {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-
-      // Get all non-deleted, non-renewed subscriptions
+      const settings = await this.settingsService.get();
+      const timezone = this.configuredTimezone(settings);
+      const today = localDateString(new Date(), timezone);
+      const expiringThreshold = addDays(today, this.configuredExpiringDays(settings));
       const subscriptions = await this.prisma.subscription.findMany({
-        where: {
-          deletedAt: null,
-          status: { notIn: ['RENEWED'] },
-        },
+        where: { deletedAt: null },
+        include: { renewals: { where: { deletedAt: null }, select: { id: true } } },
       });
 
-      for (const subscription of subscriptions as Array<{ id: number; status: string }>) {
+      for (const subscription of subscriptions) {
         try {
-          const newStatus = this.calculateSubscriptionStatus(subscription, new Date());
-          if (subscription.status !== newStatus) {
+          const startDate = dateOnly(subscription.startDate, timezone);
+          const endDate = dateOnly(subscription.endDate, timezone);
+          const hasRenewal = subscription.renewals.length > 0;
+          let newStatus: SubscriptionStatus | undefined;
+
+          if (
+            endDate < today &&
+            subscription.status !== SubscriptionStatus.EXPIRED &&
+            subscription.status !== SubscriptionStatus.RENEWED &&
+            !hasRenewal
+          ) {
+            newStatus = SubscriptionStatus.EXPIRED;
+          } else if (
+            endDate < today &&
+            subscription.status !== SubscriptionStatus.RENEWED &&
+            hasRenewal
+          ) {
+            newStatus = SubscriptionStatus.RENEWED;
+          } else if (
+            startDate > today &&
+            subscription.status !== SubscriptionStatus.RENEWED &&
+            subscription.status !== SubscriptionStatus.UPCOMING
+          ) {
+            newStatus = SubscriptionStatus.UPCOMING;
+          } else if (
+            startDate <= today &&
+            endDate >= today &&
+            endDate <= expiringThreshold &&
+            subscription.status !== SubscriptionStatus.RENEWED &&
+            subscription.status !== SubscriptionStatus.EXPIRING &&
+            subscription.status !== SubscriptionStatus.EXPIRED
+          ) {
+            newStatus = SubscriptionStatus.EXPIRING;
+          } else if (
+            startDate <= today &&
+            endDate > expiringThreshold &&
+            subscription.status !== SubscriptionStatus.ONGOING &&
+            subscription.status !== SubscriptionStatus.EXPIRED &&
+            subscription.status !== SubscriptionStatus.RENEWED
+          ) {
+            newStatus = SubscriptionStatus.ONGOING;
+          }
+
+          if (newStatus && subscription.status !== newStatus) {
             await this.prisma.subscription.update({
               where: { id: subscription.id },
               data: { status: newStatus },
             });
             updated++;
-            this.logger.log(`Updated subscription ${subscription.id} status: ${subscription.status} -> ${newStatus}`);
-
-            // If status changed to EXPIRING, we might want to trigger notification
-            if (newStatus === SubscriptionStatus.EXPIRING) {
-              // TODO: Trigger notification job
-            }
+            this.logger.log(
+              `Updated subscription ${subscription.id} status: ${subscription.status} -> ${newStatus}`
+            );
           }
         } catch (error: unknown) {
           errors++;
@@ -448,63 +719,68 @@ export class SubscriptionsService {
         }
       }
 
-      this.logger.log(`Daily subscription status update completed. Updated: ${updated}, Errors: ${errors}`);
+      this.logger.log(
+        `Daily subscription status update completed. Updated: ${updated}, Errors: ${errors}`
+      );
       return { updated, errors };
     } catch (error) {
-      this.logger.error(`Daily subscription status job failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      this.logger.error(
+        `Daily subscription status job failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
       throw error;
     }
   }
 
-  private calculateSubscriptionStatus(subscription: { startDate: Date | string; endDate: Date | string; status: string }, today: Date): SubscriptionStatus {
-    const startDate = new Date(subscription.startDate);
-    const endDate = new Date(subscription.endDate);
-    startDate.setHours(0, 0, 0, 0);
-    endDate.setHours(0, 0, 0, 0);
-    today.setHours(0, 0, 0, 0);
-
-    if (subscription.status === 'CANCELLED' || subscription.status === 'RENEWED') {
-      return subscription.status as SubscriptionStatus;
+  private configuredTimezone(settings: SettingsRecord): string {
+    const general = isRecord(settings.general) ? settings.general : {};
+    const settingTimezone = general.timezone;
+    const candidates = [
+      typeof settingTimezone === 'string' ? settingTimezone.trim() : '',
+      process.env.APP_TIMEZONE || '',
+      'UTC',
+    ];
+    for (const timezone of candidates) {
+      if (!timezone) continue;
+      try {
+        new Intl.DateTimeFormat('en', { timeZone: timezone });
+        return timezone;
+      } catch {
+        // Continue through the configured fallbacks.
+      }
     }
+    return 'UTC';
+  }
 
-    if (startDate > today) {
-      return SubscriptionStatus.UPCOMING;
-    }
-
-    if (endDate < today) {
-      return SubscriptionStatus.EXPIRED;
-    }
-
-    const daysUntilEnd = Math.ceil((endDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-    if (daysUntilEnd <= 7 && daysUntilEnd >= 0) {
-      return SubscriptionStatus.EXPIRING;
-    }
-
-    return SubscriptionStatus.ONGOING;
+  private configuredExpiringDays(settings: SettingsRecord): number {
+    const subscriptions = isRecord(settings.subscriptions) ? settings.subscriptions : {};
+    const days = Number(subscriptions.expiring_days);
+    return Number.isFinite(days) && days >= 1 ? Math.trunc(days) : 7;
   }
 
   // Queue the daily status update job
   async scheduleDailyStatusUpdate(): Promise<void> {
+    const settings = await this.settingsService.get();
     await this.subscriptionsQueue.add(
       'mark-subscriptions-status',
       {},
       {
-        repeat: { pattern: '0 0 * * *' }, // Daily at midnight
+        jobId: 'daily-subscription-status',
+        repeat: { pattern: '0 0 * * *', tz: this.configuredTimezone(settings) },
         removeOnComplete: 10,
         removeOnFail: 50,
-      },
+      }
     );
     this.logger.log('Scheduled daily subscription status update job');
   }
 
-  private mapSubscription(subscription: any): SubscriptionWithRelations {
+  private mapSubscription(subscription: SubscriptionRecord): SubscriptionWithRelations {
     return {
       id: Number(subscription.id),
       memberId: Number(subscription.memberId),
       planId: Number(subscription.planId),
       startDate: subscription.startDate,
       endDate: subscription.endDate,
-      status: subscription.status as SubscriptionStatus,
+      status: subscription.status,
       autoRenew: subscription.autoRenew,
       subscriptionFee: Number(subscription.subscriptionFee),
       renewedFromSubscriptionId: subscription.renewedFromSubscriptionId

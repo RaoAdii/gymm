@@ -21,7 +21,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: configService.get<string>('auth.jwt.secret'),
+      secretOrKey: configService.getOrThrow<string>('app.jwt.secret'),
     });
   }
 
@@ -30,6 +30,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
       include: {
+        permissions: { include: { permission: true } },
         roles: {
           include: {
             role: {
@@ -59,7 +60,10 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       name: user.name,
       status: user.status,
       roles: user.roles.map(r => r.role.name),
-      permissions: user.roles.flatMap(r => r.role.permissions.map(rp => rp.permission.name)),
+      permissions: [
+        ...user.roles.flatMap(r => r.role.permissions.map(rp => rp.permission.name)),
+        ...user.permissions.map(({ permission }) => permission.name),
+      ].filter((permission, index, all) => all.indexOf(permission) === index),
     };
   }
 }

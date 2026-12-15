@@ -39,6 +39,8 @@ export interface UserPermission {
     id: number | bigint;
     name: string;
     guardName: string;
+    createdAt: Date;
+    updatedAt: Date;
   };
 }
 
@@ -301,6 +303,8 @@ export class UsersService {
           id: Number((p.permission as Record<string, unknown>).id),
           name: String((p.permission as Record<string, unknown>).name),
           guardName: String((p.permission as Record<string, unknown>).guardName),
+          createdAt: (p.permission as Record<string, unknown>).createdAt as Date,
+          updatedAt: (p.permission as Record<string, unknown>).updatedAt as Date,
         },
       })),
     };
